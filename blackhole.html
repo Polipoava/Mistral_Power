@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#000000">
+    <title>Black Hole — Relativistic WebGL</title>
+    <style>
+        :root { color-scheme: dark; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+        #hud { position: fixed; top: 18px; left: 18px; color: #eaf6ff; pointer-events: none; text-shadow: 0 0 18px rgba(80, 170, 255, .45); }
+        #hud h1 { margin: 0; font-size: clamp(16px, 4vw, 25px); font-weight: 650; letter-spacing: .18em; }
+        #hud p { margin: 7px 0 0; color: #9fc7e8; font-size: 12px; letter-spacing: .04em; }
+        #fps { color: #6f9fc5; }
+        #panel { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: calc(100vw - 24px); padding: 8px; border: 1px solid rgba(120, 180, 255, .25); border-radius: 16px; background: rgba(7, 14, 27, .68); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+        button, select { min-height: 40px; padding: 0 13px; border: 1px solid rgba(130, 185, 255, .25); border-radius: 10px; background: rgba(20, 35, 58, .82); color: #dcefff; font: inherit; font-size: 12px; cursor: pointer; }
+        button:active, select:active { background: rgba(45, 85, 135, .9); }
+        button.on { border-color: rgba(100, 200, 255, .7); background: rgba(20, 90, 140, .75); box-shadow: 0 0 18px rgba(60, 170, 255, .25); }
+        #hint { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); color: #8fb6d9; font-size: 11px; letter-spacing: .03em; pointer-events: none; white-space: nowrap; text-shadow: 0 1px 8px #000; }
+        #error { position: fixed; inset: 0; display: none; place-items: center; padding: 28px; background: #000; color: #dcefff; text-align: center; line-height: 1.6; }
+        #error.visible { display: grid; }
+        @media (max-width: 560px) {
+            #hint { display: none; }
+            #hud { top: 14px; left: 14px; }
+            #hud p { font-size: 10px; }
+            #panel { bottom: 12px; gap: 6px; padding: 6px; }
+            button, select { min-height: 38px; padding: 0 10px; font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="c"></canvas>
+    <div id="hud">
+        <h1>SAGITTARIUS A*</h1>
+        <p>Relativistic render · Pulsar companion · <span id="fps">WebGL2</span></p>
+    </div>
+    <div id="hint">Drag to orbit · Pinch or scroll to zoom</div>
+    <div id="panel">
+        <button id="rotate" class="on" type="button">⏸ Auto-rotate</button>
+        <select id="quality" aria-label="Render quality">
+            <option value="96" data-scale="0.6">Performance</option>
+            <option value="160" data-scale="0.85" selected>Balanced</option>
+            <option value="256" data-scale="1">Ultra</option>
+        </select>
+        <button id="fullscreen" type="button">⛶ Fullscreen</button>
+    </div>
+    <div id="error">This visualization needs WebGL2. Try updating your browser or opening it in a recent version of Chrome.</div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const errorPanel = document.getElementById('error');
+        const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+
+        if (!gl) {
+            errorPanel.classList.add('visible');
+        } else {
+            try {
+                start();
+            } catch (error) {
+                console.error(error);
+                errorPanel.textContent = 'Unable to start the renderer: ' + error.message;
+                errorPanel.classList.add('visible');
+            }
+        }
+
+        function start() {
+            const vertexSource = `#version 300 es
+            layout(location=0) in vec2 aPos;
+            out vec2 vUv;
+            void main() {
+                vUv = aPos * 0.5 + 0.5;
+                gl_Position = vec4(aPos, 0.0, 1.0);
+            }`;
+
+            const sceneSource = `#version 300 es
+            precision highp float;
+            in vec2 vUv;
+            out vec4 fragColor;
+            uniform vec2 uResolution;
+            uniform float uTime;
+            uniform vec3 uCamPos;
+            uniform vec3 uRight;
+            uniform vec3 uUp;
+            uniform vec3 uForward;
+            uniform float uTanFov;
+            uniform int uSteps;
+            uniform vec3 uPulsarPos;
+            uniform vec3 uPulsarAxis;
+
+            const float PI = 3.14159265359;
+            const float INNER = 3.0;
+            const float OUTER = 12.0;
+            const float PULSAR_RADIUS = 0.4;
+            const float BEAM_LENGTH = 7.0;
+
+            float hash21(vec2 p) {
+                p = fract(p * vec2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return fract(p.x * p.y);
+            }
+
+            float noise(vec2 p) {
+                vec2 i = floor(p);
+                vec2 f = fract(p);
+                f = f * f * (3.0 - 2.0 * f);
+                float a = hash21(i);
+                float b = hash21(i + vec2(1.0, 0.0));
+                float c = hash21(i + vec2(0.0, 1.0));
+                float d = hash21(i + vec2(1.0, 1.0));
+                return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+            }
+
+            float fbm(vec2 p) {
+                float value = 0.0;
+                float amplitude = 0.5;
+                mat2 rotation = mat2(0.8, 0.6, -0.6, 0.8);
+                for (int i = 0; i < 4; i++) {
+                    value += amplitude * noise(p);
+                    p = rotation * p * 2.03;
+                    amplitude *= 0.5;
+                }
+                return value;
+            }
+
+            vec3 starfield(vec3 dir) {
+                float phi = atan(dir.z, dir.x);
+                float theta = asin(clamp(dir.y, -1.0, 1.0));
+                vec2 uv = vec2(phi / (2.0 * PI) + 0.5, theta / PI + 0.5);
+                vec2 grid = uv * vec2(360.0, 180.0);
+                vec2 id = floor(grid);
+                vec2 f = fract(grid);
+                float h = hash21(id);
+                vec2 starPos = vec2(hash21(id + vec2(17.3, 9.1)), hash21(id + vec2(41.7, 23.9)));
+                float d = length(f - starPos);
+                float star = smoothstep(0.09, 0.0, d) * step(0.94, h);
+                float magnitude = pow(hash21(id + vec2(7.7, 31.1)), 4.0);
+                vec3 tint = mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.78, 0.5), hash21(id + vec2(3.2, 8.8)));
+                vec3 color = tint * star * (0.4 + magnitude * 4.0);
+                float bandOffset = (dir.y - 0.15 * sin(dir.x * 3.0)) / 0.22;
+                float band = exp(-bandOffset * bandOffset);
+                float nebula = fbm(uv * vec2(10.0, 5.0) + vec2(uTime * 0.002, 0.0));
+                color += vec3(0.08, 0.12, 0.25) * band * (0.25 + nebula * 0.75);
+                return color;
+            }
+
+            vec3 diskColor(vec3 hit, vec3 rayDir) {
+                float radius = length(hit.xz);
+                float angle = atan(hit.z, hit.x);
+                float omega = 2.5 / pow(radius, 1.5);
+                float spin = angle + uTime * omega;
+                vec2 q = vec2(spin * 4.0, log(radius) * 5.0 - uTime * 0.6);
+                float turbulence = fbm(q * 2.0);
+                float strands = 0.5 + 0.5 * sin(spin * 24.0 + radius * 10.0 - uTime * 4.0 + turbulence * 8.0);
+                float density = 0.25 + 0.75 * smoothstep(0.2, 0.85, turbulence * 0.65 + strands * 0.35);
+                float edge = smoothstep(INNER, INNER + 0.6, radius) * (1.0 - smoothstep(OUTER - 2.5, OUTER, radius));
+                float temperature = clamp(1.0 - (radius - INNER) / (OUTER - INNER), 0.0, 1.0);
+                vec3 color = mix(vec3(1.0, 0.06, 0.005), vec3(1.0, 0.45, 0.08), smoothstep(0.0, 0.55, temperature));
+                color = mix(color, vec3(1.0, 0.9, 0.65), smoothstep(0.55, 1.0, temperature));
+                vec3 velocity = normalize(vec3(-hit.z, 0.0, hit.x)) * inversesqrt(radius);
+                float doppler = clamp(1.0 + 1.6 * dot(velocity, -rayDir), 0.15, 3.0);
+                float beaming = pow(doppler, 3.0);
+                return color * density * edge * beaming * 4.0;
+            }
+
+            void main() {
+                vec2 ndc = vUv * 2.0 - 1.0;
+                ndc.x *= uResolution.x / uResolution.y;
+                vec3 rayDir = normalize(uForward + ndc.x * uRight * uTanFov + ndc.y * uUp * uTanFov);
+                vec3 position = uCamPos;
+                vec3 direction = rayDir;
+                vec3 angular = cross(position, direction);
+                float h2 = dot(angular, angular);
+                float impact = sqrt(h2);
+                vec3 color = vec3(0.0);
+                bool captured = false;
+                bool escaped = false;
+                bool pulsarHit = false;
+                int diskHits = 0;
+                vec3 beamGlow = vec3(0.0);
+
+                for (int i = 0; i < 256; i++) {
+                    if (i >= uSteps) break;
+                    float radius = length(position);
+                    if (radius < 1.0) {
+                        captured = true;
+                        break;
+                    }
+                    if (radius > 60.0 && dot(position, direction) > 0.0) {
+                        escaped = true;
+                        break;
+                    }
+
+                    float stepSize = clamp(0.045 * radius, 0.012, 0.32);
+                    float pulsarDistance = length(position - uPulsarPos);
+                    if (pulsarDistance < 2.0) stepSize = min(stepSize, 0.08);
+                    vec3 oldPosition = position;
+                    vec3 oldDirection = direction;
+                    vec3 acceleration = -1.5 * h2 * position / pow(radius, 5.0);
+                    position += direction * stepSize + 0.5 * acceleration * stepSize * stepSize;
+                    direction += acceleration * stepSize;
+
+                    float denominator = oldPosition.y - position.y;
+                    bool crossed = (oldPosition.y < 0.0 && position.y >= 0.0) || (oldPosition.y > 0.0 && position.y <= 0.0);
+                    if (abs(denominator) > 0.00001 && crossed && diskHits < 4) {
+                        float t = oldPosition.y / denominator;
+                        vec3 hit = mix(oldPosition, position, t);
+                        float hitRadius = length(hit.xz);
+                        if (hitRadius > INNER && hitRadius < OUTER) {
+                            vec3 hitDirection = normalize(mix(oldDirection, direction, t));
+                            color += diskColor(hit, hitDirection);
+                            diskHits++;
+                        }
+                    }
+
+                    pulsarDistance = length(position - uPulsarPos);
+                    vec3 pulsarOffset = position - uPulsarPos;
+                    if (pulsarDistance < PULSAR_RADIUS) {
+                        vec3 normal = pulsarOffset / max(pulsarDistance, 0.0001);
+                        float pole = abs(dot(normal, uPulsarAxis));
+                        float hotSpot = pow(pole, 6.0);
+                        color += mix(vec3(0.2, 0.55, 1.0), vec3(1.0), hotSpot) * 5.0;
+                        pulsarHit = true;
+                        break;
+                    }
+
+                    float axial = abs(dot(pulsarOffset, uPulsarAxis));
+                    if (axial > PULSAR_RADIUS && axial < BEAM_LENGTH) {
+                        float beamRadius = 0.06 + axial * 0.1;
+                        float perpendicular = length(pulsarOffset - uPulsarAxis * dot(pulsarOffset, uPulsarAxis));
+                        float beam = exp(-(perpendicular * perpendicular) / (beamRadius * beamRadius));
+                        float fade = 1.0 - axial / BEAM_LENGTH;
+                        vec3 beamColor = mix(vec3(0.2, 0.65, 1.0), vec3(0.8, 0.35, 1.0), axial / BEAM_LENGTH);
+                        beamGlow += beamColor * beam * fade * stepSize * 2.5;
+                    }
+                    float halo = exp(-pulsarDistance * 3.0);
+                    beamGlow += vec3(0.2, 0.5, 1.0) * halo * stepSize * 0.4;
+
+                    if (length(position) < 1.0) {
+                        captured = true;
+                        break;
+                    }
+                }
+
+                if (!pulsarHit && (escaped || (!captured && length(position) > 20.0))) {
+                    color += starfield(normalize(direction));
+                }
+
+                color += beamGlow;
+                float ringOffset = (impact - 2.598) * 12.0;
+                float photonRing = exp(-ringOffset * ringOffset);
+                float ringStrength = captured ? 1.8 : 0.35;
+                if (pulsarHit) ringStrength = 0.0;
+                color += vec3(1.0, 0.5, 0.15) * photonRing * ringStrength;
+                fragColor = vec4(max(color, vec3(0.0)), 1.0);
+            }`;
+
+            const postSource = `#version 300 es
+            precision highp float;
+            in vec2 vUv;
+            out vec4 fragColor;
+            uniform sampler2D uScene;
+            uniform vec2 uTexel;
+            uniform float uExposure;
+
+            vec3 aces(vec3 x) {
+                return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+            }
+
+            void main() {
+                vec3 color = texture(uScene, vUv).rgb;
+                vec3 bloom = texture(uScene, vUv).rgb * 0.4;
+                vec2 o = uTexel * 2.5;
+                bloom += texture(uScene, vUv + vec2(o.x, 0.0)).rgb * 0.075;
+                bloom += texture(uScene, vUv - vec2(o.x, 0.0)).rgb * 0.075;
+                bloom += texture(uScene, vUv + vec2(0.0, o.y)).rgb * 0.075;
+                bloom += texture(uScene, vUv - vec2(0.0, o.y)).rgb * 0.075;
+                bloom += texture(uScene, vUv + o).rgb * 0.075;
+                bloom += texture(uScene, vUv - o).rgb * 0.075;
+                bloom += texture(uScene, vUv + vec2(o.x, -o.y)).rgb * 0.075;
+                bloom += texture(uScene, vUv + vec2(-o.x, o.y)).rgb * 0.075;
+                vec3 bright = max(bloom - vec3(0.65), vec3(0.0));
+                color += bright * 0.9;
+                color = aces(color * uExposure);
+                color = pow(color, vec3(1.0 / 2.2));
+                float vignette = 1.0 - smoothstep(0.35, 0.75, length(vUv - 0.5));
+                color *= mix(0.75, 1.0, vignette);
+                float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) / 255.0;
+                fragColor = vec4(color + dither, 1.0);
+            }`;
+
+            function compile(type, source) {
+                const shader = gl.createShader(type);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader);
+                if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                    throw new Error(gl.getShaderInfoLog(shader));
+                }
+                return shader;
+            }
+
+            function makeProgram(fragmentSource) {
+                const program = gl.createProgram();
+                gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexSource));
+                gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSource));
+                gl.linkProgram(program);
+                if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                    throw new Error(gl.getProgramInfoLog(program));
+                }
+                return program;
+            }
+
+            const sceneProgram = makeProgram(sceneSource);
+            const postProgram = makeProgram(postSource);
+            const sceneUniforms = {};
+            const postUniforms = {};
+
+            ['uResolution', 'uTime', 'uCamPos', 'uRight', 'uUp', 'uForward', 'uTanFov', 'uSteps', 'uPulsarPos', 'uPulsarAxis'].forEach(name => {
+                sceneUniforms[name] = gl.getUniformLocation(sceneProgram, name);
+            });
+            ['uScene', 'uTexel', 'uExposure'].forEach(name => {
+                postUniforms[name] = gl.getUniformLocation(postProgram, name);
+            });
+
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+            const buffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+            gl.disable(gl.DEPTH_TEST);
+            gl.disable(gl.BLEND);
+
+            let floatTarget = !!gl.getExtension('EXT_color_buffer_float');
+            let sceneTexture = null;
+            let sceneFramebuffer = null;
+            let yaw = 0.65;
+            let pitch = 0.32;
+            let distance = 16;
+            let autoRotate = true;
+            let lastTime = performance.now();
+            let fpsTime = lastTime;
+            let frameCount = 0;
+            const pointers = new Map();
+            let pinchDistance = 0;
+            const rotateButton = document.getElementById('rotate');
+            const qualitySelect = document.getElementById('quality');
+            const fpsElement = document.getElementById('fps');
+
+            function clamp(value, min, max) {
+                return Math.max(min, Math.min(max, value));
+            }
+
+            function normalize(vector) {
+                const length = Math.hypot(vector[0], vector[1], vector[2]) || 1;
+                return vector.map(value => value / length);
+            }
+
+            function cross(a, b) {
+                return [
+                    a[1] * b[2] - a[2] * b[1],
+                    a[2] * b[0] - a[0] * b[2],
+                    a[0] * b[1] - a[1] * b[0]
+                ];
+            }
+
+            function createTarget() {
+                if (sceneTexture) gl.deleteTexture(sceneTexture);
+                if (sceneFramebuffer) gl.deleteFramebuffer(sceneFramebuffer);
+                sceneTexture = gl.createTexture();
+                sceneFramebuffer = gl.createFramebuffer();
+                gl.bindTexture(gl.TEXTURE_2D, sceneTexture);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                if (floatTarget) {
+                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, canvas.width, canvas.height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+                } else {
+                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+                }
+                gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFramebuffer);
+                gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sceneTexture, 0);
+                const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                if (!complete && floatTarget) {
+                    floatTarget = false;
+                    createTarget();
+                }
+            }
+
+            function resize() {
+                const selected = qualitySelect.options[qualitySelect.selectedIndex];
+                const scale = Number(selected.dataset.scale);
+                const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+                let width = Math.max(1, Math.floor(window.innerWidth * pixelRatio * scale));
+                let height = Math.max(1, Math.floor(window.innerHeight * pixelRatio * scale));
+                const maxPixels = 1200000;
+                if (width * height > maxPixels) {
+                    const correction = Math.sqrt(maxPixels / (width * height));
+                    width = Math.max(1, Math.floor(width * correction));
+                    height = Math.max(1, Math.floor(height * correction));
+                }
+                canvas.width = width;
+                canvas.height = height;
+                createTarget();
+            }
+
+            function updateCamera() {
+                const cosPitch = Math.cos(pitch);
+                const position = [
+                    distance * cosPitch * Math.sin(yaw),
+                    distance * Math.sin(pitch),
+                    distance * cosPitch * Math.cos(yaw)
+                ];
+                const forward = normalize(position.map(value => -value));
+                const right = normalize(cross(forward, [0, 1, 0]));
+                const up = cross(right, forward);
+                gl.uniform3fv(sceneUniforms.uCamPos, position);
+                gl.uniform3fv(sceneUniforms.uRight, right);
+                gl.uniform3fv(sceneUniforms.uUp, up);
+                gl.uniform3fv(sceneUniforms.uForward, forward);
+            }
+
+            function render(time) {
+                gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFramebuffer);
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                gl.useProgram(sceneProgram);
+                gl.uniform2f(sceneUniforms.uResolution, canvas.width, canvas.height);
+                gl.uniform1f(sceneUniforms.uTime, time);
+                gl.uniform1f(sceneUniforms.uTanFov, Math.tan(45 * Math.PI / 360));
+                gl.uniform1i(sceneUniforms.uSteps, Number(qualitySelect.value));
+                const orbit = time * 0.35;
+                const pulsarPosition = [
+                    Math.cos(orbit) * 7.5,
+                    2.2 + Math.sin(orbit) * 1.2,
+                    Math.sin(orbit) * 7.5
+                ];
+                const spinPhase = time * 16;
+                const magneticAxis = [
+                    Math.sin(0.55) * Math.cos(spinPhase),
+                    Math.cos(0.55),
+                    Math.sin(0.55) * Math.sin(spinPhase)
+                ];
+                gl.uniform3fv(sceneUniforms.uPulsarPos, pulsarPosition);
+                gl.uniform3fv(sceneUniforms.uPulsarAxis, magneticAxis);
+                updateCamera();
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                gl.viewport(0, 0, canvas.width, canvas.height);
+                gl.useProgram(postProgram);
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, sceneTexture);
+                gl.uniform1i(postUniforms.uScene, 0);
+                gl.uniform2f(postUniforms.uTexel, 1 / canvas.width, 1 / canvas.height);
+                gl.uniform1f(postUniforms.uExposure, 1.15);
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+            }
+
+            function frame(now) {
+                const delta = Math.min((now - lastTime) / 1000, 0.05);
+                lastTime = now;
+                if (autoRotate && pointers.size === 0) yaw += delta * 0.08;
+                render(now * 0.001);
+                frameCount++;
+                if (now - fpsTime > 1000) {
+                    fpsElement.textContent = Math.round(frameCount * 1000 / (now - fpsTime)) + ' FPS';
+                    frameCount = 0;
+                    fpsTime = now;
+                }
+                requestAnimationFrame(frame);
+            }
+
+            canvas.addEventListener('pointerdown', event => {
+                canvas.setPointerCapture(event.pointerId);
+                pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            });
+
+            canvas.addEventListener('pointermove', event => {
+                if (!pointers.has(event.pointerId)) return;
+                const previous = pointers.get(event.pointerId);
+                pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                if (pointers.size === 1) {
+                    yaw -= (event.clientX - previous.x) * 0.005;
+                    pitch = clamp(pitch + (event.clientY - previous.y) * 0.005, -1.45, 1.45);
+                } else if (pointers.size === 2) {
+                    const points = [...pointers.values()];
+                    const currentDistance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+                    if (pinchDistance > 0) distance = clamp(distance * pinchDistance / currentDistance, 5, 40);
+                    pinchDistance = currentDistance;
+                }
+            });
+
+            function releasePointer(event) {
+                pointers.delete(event.pointerId);
+                if (pointers.size < 2) pinchDistance = 0;
+            }
+
+            canvas.addEventListener('pointerup', releasePointer);
+            canvas.addEventListener('pointercancel', releasePointer);
+            canvas.addEventListener('wheel', event => {
+                event.preventDefault();
+                distance = clamp(distance * Math.exp(event.deltaY * 0.001), 5, 40);
+            }, { passive: false });
+
+            rotateButton.addEventListener('click', () => {
+                autoRotate = !autoRotate;
+                rotateButton.classList.toggle('on', autoRotate);
+                rotateButton.textContent = autoRotate ? '⏸ Auto-rotate' : '▶ Auto-rotate';
+            });
+
+            qualitySelect.addEventListener('change', resize);
+            document.getElementById('fullscreen').addEventListener('click', () => {
+                if (document.fullscreenElement) {
+                    document.exitFullscreen();
+                } else if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen();
+                }
+            });
+
+            window.addEventListener('resize', resize);
+            canvas.addEventListener('webglcontextlost', event => {
+                event.preventDefault();
+                errorPanel.textContent = 'The graphics context was lost. Reload the page to restart the renderer.';
+                errorPanel.classList.add('visible');
+            });
+
+            resize();
+            requestAnimationFrame(frame);
+        }
+    </script>
+</body>
+</html>
