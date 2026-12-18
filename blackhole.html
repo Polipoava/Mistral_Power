@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultra-Detailed Black Hole Simulation</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; background: #000; }
+        canvas { display: block; }
+        #info {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            color: #0ff;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            pointer-events: none;
+            text-shadow: 0 0 10px #0ff;
+            z-index: 100;
+        }
+        #info h1 { font-size: 18px; margin-bottom: 10px; }
+        #controls {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            color: #0ff;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h1>◉ SAGITTARIUS A* ◉</h1>
+        <div>Mass: 4.3M ☉ | Distance: 26,000 ly</div>
+        <div>Schema: Kerr Black Hole (spinning)</div>
+    </div>
+    <div id="controls">
+        Drag to orbit • Scroll to zoom
+    </div>
+
+    <!-- Three.js from CDN -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        // ===== SCENE SETUP =====
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 2000);
+        camera.position.set(0, 8, 25);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 5;
+        controls.maxDistance = 100;
+
+        // ===== POST-PROCESSING (Bloom for glow) =====
+        const composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(innerWidth, innerHeight),
+            1.5,  // strength
+            0.4,  // radius
+            0.85  // threshold
+        );
+        composer.addPass(bloomPass);
+
+        // ===== STARFIELD BACKGROUND =====
+        function createStarfield() {
+            const starGeometry = new THREE.BufferGeometry();
+            const starCount = 15000;
+            const positions = new Float32Array(starCount * 3);
+            const colors = new Float32Array(starCount * 3);
+            const sizes = new Float32Array(starCount);
+
+            const color = new THREE.Color();
+            for (let i = 0; i < starCount; i++) {
+                const i3 = i * 3;
+                // Random position in a large sphere shell
+                const r = 500 + Math.random() * 500;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                positions[i3] = r * Math.sin(phi) * Math.cos(theta);
+                positions[i3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+                positions[i3 + 2] = r * Math.cos(phi);
+
+                // Star colors: blue, white, yellow, red
+                const temp = Math.random();
+                if (temp < 0.1) color.setHSL(0.6, 0.8, 0.7);      // Blue
+                else if (temp < 0.3) color.setHSL(0.12, 0.7, 0.8); // Yellow
+                else if (temp < 0.4) color.setHSL(0.02, 0.8, 0.6); // Red
+                else color.setHSL(0, 0, 0.9 + Math.random() * 0.1); // White
+
+                colors[i3] = color.r;
+                colors[i3 + 1] = color.g;
+                colors[i3 + 2] = color.b;
+                sizes[i] = Math.random() * 2 + 0.5;
+            }
+
+            starGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            starGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            starGeometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+            const starMaterial = new THREE.ShaderMaterial({
+                uniforms: { time: { value: 0 } },
+                vertexShader: `
+                    attribute float size;
+                    attribute vec3 color;
+                    varying vec3 vColor;
+                    void main() {
+                        vColor = color;
+                        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                        gl_PointSize = size * (300.0 / -mvPosition.z);
+                        gl_Position = projectionMatrix * mvPosition;
+                    }
+                `,
+                fragmentShader: `
+                    varying vec3 vColor;
+                    void main() {
+                        float dist = length(gl_PointCoord - vec2(0.5));
+                        if (dist > 0.5) discard;
+                        float alpha = 1.0 - smoothstep(0.0, 0.5, dist);
+                        gl_FragColor = vec4(vColor, alpha);
+                    }
+                `,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                transparent: true,
+                vertexColors: true
+            });
+
+            const stars = new THREE.Points(starGeometry, starMaterial);
+            scene.add(stars);
+            return stars;
+        }
+        const starfield = createStarfield();
+
+        // ===== EVENT HORIZON (Black Sphere) =====
+        const eventHorizonGeometry = new THREE.SphereGeometry(3, 64, 64);
+        const eventHorizonMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+        const eventHorizon = new THREE.Mesh(eventHorizonGeometry, eventHorizonMaterial);
+        scene.add(eventHorizon);
+
+        // ===== PHOTON RING (Bright ring at event horizon edge) =====
+        const photonRingGeometry = new THREE.RingGeometry(3.01, 3.4, 128);
+        const photonRingMaterial = new THREE.ShaderMaterial({
+            uniforms: { time: { value: 0 } },
+            vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                    vUv = uv;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform float time;
+                varying vec2 vUv;
+                void main() {
+                    float angle = atan(vUv.y - 0.5, vUv.x - 0.5);
+                    float pulse = sin(angle * 8.0 + time * 3.0) * 0.3 + 0.7;
+                    vec3 color = mix(vec3(1.0, 0.5, 0.1), vec3(1.0, 0.9, 0.5), pulse);
+                    gl_FragColor = vec4(color * 2.0, 1.0);
+                }
+            `,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            transparent: true
+        });
+        const photonRing = new THREE.Mesh(photonRingGeometry, photonRingMaterial);
+        photonRing.rotation.x = -Math.PI / 2;
+        scene.add(photonRing);
+
+        // ===== ACCRETION DISK (Swirling matter) =====
+        function createAccretionDisk() {
+            const diskGeometry = new THREE.RingGeometry(3.5, 18, 256, 64);
+            const diskMaterial = new THREE.ShaderMaterial({
+                uniforms: {
+                    time: { value: 0 },
+                    innerRadius: { value: 3.5 },
+                    outerRadius: { value: 18.0 }
+                },
+                vertexShader: `
+                    varying vec2 vUv;
+                    varying vec3 vPosition;
+                    void main() {
+                        vUv = uv;
+                        vPosition = position;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform float time;
+                    uniform float innerRadius;
+                    uniform float outerRadius;
+                    varying vec2 vUv;
+                    varying vec3 vPosition;
+
+                    // Hash function for noise
+                    float hash(vec2 p) {
+                        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+                    }
+
+                    // Noise function
+                    float noise(vec2 p) {
+                        vec2 i = floor(p);
+                        vec2 f = fract(p);
+                        f = f * f * (3.0 - 2.0 * f);
+                        return mix(
+                            mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+                            f.y
+                        );
+                    }
+
+                    // Fractal noise
+                    float fbm(vec2 p) {
+                        float value = 0.0;
+                        float amplitude = 0.5;
+                        for (int i = 0; i < 5; i++) {
+                            value += amplitude * noise(p);
+                            p *= 2.0;
+                            amplitude *= 0.5;
+                        }
+                        return value;
+                    }
+
+                    void main() {
+                        float radius = length(vPosition.xy);
+                        float angle = atan(vPosition.y, vPosition.x);
+
+                        // Normalized radius (0 = inner, 1 = outer)
+                        float t = (radius - innerRadius) / (outerRadius - innerRadius);
+
+                        // Differential rotation (inner orbits faster - Keplerian)
+                        float omega = pow(radius, -1.5) * 3.0;
+                        float twistedAngle = angle + time * omega;
+
+                        // Spiral density waves
+                        vec2 spiralUV = vec2(twistedAngle * 3.0, radius * 0.5 - time * 2.0);
+                        float density = fbm(spiralUV);
+
+                        // Temperature gradient (hotter inside)
+                        float temperature = 1.0 - t;
+                        temperature = pow(temperature, 1.5);
+
+                        // Turbulence
+                        float turbulence = fbm(vec2(twistedAngle * 8.0, radius * 2.0 + time));
+                        density *= 0.5 + turbulence * 0.5;
+
+                        // Color mapping: white-hot inner → orange → red → dark outer
+                        vec3 hotColor = vec3(1.0, 0.95, 0.8);
+                        vec3 midColor = vec3(1.0, 0.4, 0.1);
+                        vec3 coolColor = vec3(0.5, 0.1, 0.02);
+                        vec3 darkColor = vec3(0.1, 0.02, 0.0);
+
+                        vec3 color;
+                        if (temperature > 0.7) {
+                            color = mix(midColor, hotColor, (temperature - 0.7) / 0.3);
+                        } else if (temperature > 0.4) {
+                            color = mix(coolColor, midColor, (temperature - 0.4) / 0.3);
+                        } else {
+                            color = mix(darkColor, coolColor, temperature / 0.4);
+                        }
+
+                        // Apply density
+                        color *= density * 2.0;
+
+                        // Doppler beaming simulation (one side brighter)
+                        float dopplerFactor = 1.0 + 0.5 * sin(angle);
+                        color *= dopplerFactor;
+
+                        // Fade edges
+                        float alpha = smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.85, 1.0, t));
+                        alpha *= density;
+
+                        gl_FragColor = vec4(color, alpha);
+                    }
+                `,
+                side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending,
+                transparent: true,
+                depthWrite: false
+            });
+
+            const disk = new THREE.Mesh(diskGeometry, diskMaterial);
+            disk.rotation.x = -Math.PI / 2;
+            return disk;
+        }
+        const accretionDisk = createAccretionDisk();
+        scene.add(accretionDisk);
+
+        // ===== INFALLING MATTER PARTICLES =====
+        function createInfallParticles() {
+            const particleCount = 5000;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+            const data = [];
+
+            for (let i = 0; i < particleCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 5 + Math.random() * 25;
+                const height = (Math.random() - 0.5) * 2;
+                const speed = 0.5 + Math.random() * 2;
+
+                positions[i * 3] = Math.cos(angle) * radius;
+                positions[i * 3 + 1] = height;
+                positions[i * 3 + 2] = Math.sin(angle) * radius;
+
+                // Color based on temperature (hotter = closer)
+                const temp = 1.0 - (radius - 5) / 25;
+                colors[i * 3] = 1.0;
+                colors[i * 3 + 1] = temp * 0.7 + 0.3;
+                colors[i * 3 + 2] = temp * 0.3;
+
+                data.push({ angle, radius, height, speed, originalRadius: radius });
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.15,
+                vertexColors: true,
+                blending: THREE.AdditiveBlending,
+                transparent: true,
+                depthWrite: false,
+                sizeAttenuation: true
+            });
+
+            const particles = new THREE.Points(geometry, material);
+            particles.userData = { data, positions, geometry };
+            return particles;
+        }
+        const infallParticles = createInfallParticles();
+        scene.add(infallParticles);
+
+        // ===== RELATIVISTIC JET (Optional polar jets) =====
+        function createRelativisticJet(direction) {
+            const jetGeometry = new THREE.CylinderGeometry(0.3, 2, 40, 32, 1, true);
+            const jetMaterial = new THREE.ShaderMaterial({
+                uniforms: { time: { value: 0 } },
+                vertexShader: `
+                    varying vec2 vUv;
+                    varying vec3 vPosition;
+                    void main() {
+                        vUv = uv;
+                        vPosition = position;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform float time;
+                    varying vec2 vUv;
+                    varying vec3 vPosition;
+                    void main() {
+                        float fade = 1.0 - vUv.y;
+                        float pulse = sin(vUv.y * 20.0 - time * 5.0) * 0.3 + 0.7;
+                        vec3 color = mix(vec3(0.2, 0.5, 1.0), vec3(0.8, 0.9, 1.0), fade);
+                        float alpha = fade * pulse * 0.6;
+                        gl_FragColor = vec4(color * 1.5, alpha);
+                    }
+                `,
+                side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending,
+                transparent: true,
+                depthWrite: false
+            });
+            const jet = new THREE.Mesh(jetGeometry, jetMaterial);
+            jet.position.y = direction * 22;
+            if (direction < 0) jet.rotation.x = Math.PI;
+            return jet;
+        }
+        const jetTop = createRelativisticJet(1);
+        const jetBottom = createRelativisticJet(-1);
+        scene.add(jetTop, jetBottom);
+
+        // ===== LIGHTING =====
+        const ambientLight = new THREE.AmbientLight(0x112244, 0.5);
+        scene.add(ambientLight);
+
+        // ===== ANIMATION =====
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            const elapsedTime = clock.getElapsedTime();
+
+            // Update shader uniforms
+            photonRingMaterial.uniforms.time.value = elapsedTime;
+            accretionDisk.material.uniforms.time.value = elapsedTime;
+            jetTop.material.uniforms.time.value = elapsedTime;
+            jetBottom.material.uniforms.time.value = elapsedTime;
+            starfield.material.uniforms.time.value = elapsedTime;
+
+            // Animate infalling particles (spiral inward)
+            const positions = infallParticles.userData.positions;
+            const data = infallParticles.userData.data;
+            for (let i = 0; i < data.length; i++) {
+                const p = data[i];
+                p.angle += p.speed * delta * (10 / p.radius); // Keplerian: faster near center
+                p.radius -= delta * 0.5; // Inspiral
+
+                if (p.radius < 3.5) {
+                    // Reset particle at outer edge
+                    p.radius = 25 + Math.random() * 10;
+                    p.angle = Math.random() * Math.PI * 2;
+                }
+
+                positions[i * 3] = Math.cos(p.angle) * p.radius;
+                positions[i * 3 + 1] = p.height * (p.radius / p.originalRadius);
+                positions[i * 3 + 2] = Math.sin(p.angle) * p.radius;
+            }
+            infallParticles.userData.geometry.attributes.position.needsUpdate = true;
+
+            // Slow rotation of the whole disk system
+            accretionDisk.rotation.z += delta * 0.02;
+
+            controls.update();
+            composer.render();
+        }
+
+        // ===== RESIZE HANDLER =====
+        addEventListener('resize', () => {
+            camera.aspect = innerWidth / innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(innerWidth, innerHeight);
+            composer.setSize(innerWidth, innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
