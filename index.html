@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#03050b">
+  <title>Supernova — Deep Field Observatory</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #03050b;
+      color: #f4f6fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #03050b;
+    }
+
+    body { position: relative; }
+
+    button { font: inherit; }
+
+    #universe {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #universe:active { cursor: grabbing; }
+
+    .interface {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      padding: clamp(20px, 4vw, 54px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .topbar, .bottom-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand { max-width: 430px; }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: #8e9bb5;
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: .24em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 54px);
+      font-weight: 300;
+      letter-spacing: -.055em;
+      line-height: .95;
+    }
+
+    h1 span { color: #9ca9c2; font-weight: 200; }
+
+    .subtitle {
+      margin: 16px 0 0;
+      color: #8e9bb5;
+      font-size: 12px;
+      letter-spacing: .02em;
+      line-height: 1.6;
+    }
+
+    .live {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 12px;
+      border: 1px solid #ffffff18;
+      border-radius: 100px;
+      background: #080d18a6;
+      color: #b8c3d8;
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      backdrop-filter: blur(12px);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ff9b62;
+      box-shadow: 0 0 12px #ff7849;
+    }
+
+    .readout {
+      position: absolute;
+      top: 50%;
+      right: clamp(20px, 4vw, 54px);
+      width: 166px;
+      transform: translateY(-50%);
+      color: #8e9bb5;
+      font-size: 9px;
+      letter-spacing: .14em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    .readout-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #ffffff12;
+    }
+
+    .readout-row strong {
+      color: #d9e0ef;
+      font-weight: 500;
+      letter-spacing: .04em;
+      text-align: right;
+      text-transform: none;
+    }
+
+    .bottom-bar { align-items: flex-end; }
+
+    .transport {
+      width: min(620px, 100%);
+      padding: 16px 18px;
+      border: 1px solid #ffffff16;
+      border-radius: 14px;
+      background: #080d18b8;
+      box-shadow: 0 18px 60px #0005;
+      backdrop-filter: blur(18px);
+      pointer-events: auto;
+    }
+
+    .transport-main {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .icon-button, .sound-button {
+      border: 1px solid #ffffff1c;
+      background: #ffffff08;
+      color: #e7ecf7;
+      cursor: pointer;
+      transition: background .2s, border-color .2s, transform .2s;
+    }
+
+    .icon-button:hover, .sound-button:hover {
+      border-color: #ffffff42;
+      background: #ffffff12;
+    }
+
+    .icon-button:active, .sound-button:active { transform: scale(.96); }
+
+    .icon-button:focus-visible, .sound-button:focus-visible, .launch-button:focus-visible {
+      outline: 2px solid #ffb07c;
+      outline-offset: 3px;
+    }
+
+    .icon-button {
+      flex: 0 0 auto;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    .timeline { flex: 1; min-width: 0; }
+
+    .timeline-track {
+      width: 100%;
+      height: 3px;
+      overflow: hidden;
+      border-radius: 4px;
+      background: #ffffff18;
+    }
+
+    .timeline-progress {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #ffbf7c, #ff6846 45%, #9c8cff);
+      box-shadow: 0 0 12px #ff875c;
+      transition: width .08s linear;
+    }
+
+    .timeline-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      color: #8e9bb5;
+      font-size: 9px;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    #phase { color: #d5dceb; }
+
+    .sound-button {
+      flex: 0 0 auto;
+      min-width: 94px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .hint {
+      margin: 0 0 4px;
+      color: #697690;
+      font-size: 9px;
+      letter-spacing: .12em;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .launch {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, #07101b30, #03050b80);
+      transition: opacity .7s ease, visibility .7s;
+      pointer-events: auto;
+    }
+
+    .launch.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .launch-card {
+      width: min(440px, 100%);
+      padding: 34px;
+      border: 1px solid #ffffff1c;
+      border-radius: 20px;
+      background: #080d18d9;
+      box-shadow: 0 30px 100px #0009;
+      text-align: center;
+      backdrop-filter: blur(24px);
+    }
+
+    .launch-card .eyebrow { color: #ffb07c; }
+
+    .launch-card h2 {
+      margin: 0;
+      font-size: clamp(32px, 6vw, 52px);
+      font-weight: 250;
+      letter-spacing: -.06em;
+    }
+
+    .launch-card p:not(.eyebrow) {
+      max-width: 310px;
+      margin: 18px auto 26px;
+      color: #9ca9c2;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .launch-button {
+      width: 100%;
+      padding: 15px 18px;
+      border: 0;
+      border-radius: 9px;
+      background: linear-gradient(110deg, #ffc08a, #ff7954);
+      color: #1b0c08;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      transition: filter .2s, transform .2s;
+    }
+
+    .launch-button:hover { filter: brightness(1.12); transform: translateY(-2px); }
+    .launch-button:active { transform: translateY(0); }
+
+    .launch-note {
+      display: block;
+      margin-top: 14px;
+      color: #687790;
+      font-size: 10px;
+      letter-spacing: .04em;
+    }
+
+    #fallback {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 30px;
+      background: #03050b;
+      color: #d9e0ef;
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    #fallback[hidden] { display: none; }
+
+    @media (max-width: 700px) {
+      .interface { padding: 20px; }
+      .readout, .hint { display: none; }
+      .subtitle { max-width: 250px; }
+      .bottom-bar { display: block; }
+      .transport { padding: 13px; }
+      .transport-main { gap: 10px; }
+      .sound-button { min-width: 78px; padding: 9px; font-size: 9px; }
+      .launch-card { padding: 28px 22px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="universe" aria-label="Real-time supernova simulation"></canvas>
+
+  <div class="interface">
+    <div class="topbar">
+      <div class="brand">
+        <p class="eyebrow">Deep field observatory / SN–01</p>
+        <h1>Super<span>nova</span></h1>
+        <p class="subtitle">Core-collapse event · real-time volumetric visualization</p>
+      </div>
+      <div class="live"><span class="live-dot"></span><span id="liveLabel">Systems ready</span></div>
+    </div>
+
+    <aside class="readout" aria-label="Simulation readout">
+      <div class="readout-row"><span>Event type</span><strong>Type II</strong></div>
+      <div class="readout-row"><span>Mechanism</span><strong>Core collapse</strong></div>
+      <div class="readout-row"><span>Shock velocity</span><strong>30,000 km/s</strong></div>
+      <div class="readout-row"><span>Renderer</span><strong>WebGL2</strong></div>
+    </aside>
+
+    <div class="bottom-bar">
+      <div class="transport">
+        <div class="transport-main">
+          <button class="icon-button" id="replayButton" type="button" aria-label="Replay simulation" title="Replay (R)">↻</button>
+          <div class="timeline">
+            <div class="timeline-track"><div class="timeline-progress" id="timelineProgress"></div></div>
+            <div class="timeline-meta"><span id="phase">Stable star</span><span id="clock">00:00 / 00:14</span></div>
+          </div>
+          <button class="sound-button" id="soundButton" type="button" aria-pressed="false" title="Toggle sound (M)">Sound off</button>
+        </div>
+      </div>
+      <p class="hint">Drag to orbit · Scroll to zoom<br>R replay · M sound</p>
+    </div>
+  </div>
+
+  <div class="launch" id="launch">
+    <div class="launch-card">
+      <p class="eyebrow">Stellar core collapse</p>
+      <h2>Witness a star die.</h2>
+      <p>An immersive WebGL2 simulation of a supernova, from gravitational collapse to an expanding turbulent remnant.</p>
+      <button class="launch-button" id="launchButton" type="button">Initiate simulation →</button>
+      <small class="launch-note">Best experienced with sound · headphones recommended</small>
+    </div>
+  </div>
+
+  <div id="fallback" hidden>
+    <div><strong>WebGL2 is required for this simulation.</strong><br>Please open this page in a current version of Chrome, Firefox, Edge, or Safari with hardware acceleration enabled.</div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('universe');
+      const launch = document.getElementById('launch');
+      const launchButton = document.getElementById('launchButton');
+      const replayButton = document.getElementById('replayButton');
+      const soundButton = document.getElementById('soundButton');
+      const progress = document.getElementById('timelineProgress');
+      const phaseLabel = document.getElementById('phase');
+      const clockLabel = document.getElementById('clock');
+      const liveLabel = document.getElementById('liveLabel');
+      const fallback = document.getElementById('fallback');
+      const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+
+      if (!gl) {
+        fallback.hidden = false;
+        launch.classList.add('hidden');
+        return;
+      }
+
+      const vertexSource = `#version 300 es
+        precision highp float;
+        out vec2 vUv;
+        void main() {
+          vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+          vUv = p;
+          gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+        }
+      `;
+
+      const fragmentSource = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform vec2 uResolution;
+        uniform float uTime;
+        uniform float uSim;
+        uniform vec2 uPointer;
+        uniform float uZoom;
+
+        #define PI 3.141592653589793
+        #define EVENT 2.8
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+
+        float hash21(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        float noise3(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+                mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+                mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }
+
+        float noise2(vec2 x) {
+          vec2 i = floor(x);
+          vec2 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash21(i), hash21(i + vec2(1,0)), f.x),
+                     mix(hash21(i + vec2(0,1)), hash21(i + vec2(1,1)), f.x), f.y);
+        }
+
+        float fbm3(vec3 p) {
+          float value = 0.0;
+          float amplitude = 0.5;
+          for (int i = 0; i < 2; i++) {
+            value += amplitude * noise3(p);
+            p = p * 2.03 + vec3(17.1, 9.2, 13.7);
+            amplitude *= 0.5;
+          }
+          return value;
+        }
+
+        float fbm2(vec2 p) {
+          float value = 0.0;
+          float amplitude = 0.5;
+          for (int i = 0; i  < 4; i++) {
+            value += amplitude * noise2(p);
+            p = p * 2.04 + vec2(7.3, 11.8);
+            amplitude *= 0.5;
+          }
+          return value;
+        }
+
+        vec3 starLayer(vec2 uv, float scale, float threshold) {
+          vec2 grid = uv * scale;
+          vec2 id = floor(grid);
+          vec2 gv = fract(grid) - 0.5;
+          float h = hash21(id + scale);
+          vec2 offset = vec2(hash21(id + 4.1), hash21(id + 8.7)) - 0.5;
+          float d = length(gv - offset * 0.72);
+          float star = (1.0 - smoothstep(0.0, 0.055, d)) * step(threshold, h);
+          float twinkle = 0.72 + 0.28 * sin(uTime * (0.7 + h * 2.0) + h * 30.0);
+          vec3 tint = mix(vec3(0.55, 0.68, 1.0), vec3(1.0, 0.77, 0.55), hash21(id + 2.8));
+          return tint * star * twinkle * (0.35 + h * 0.9);
+        }
+
+        vec3 background(vec2 uv) {
+          vec3 color = vec3(0.0015, 0.0025, 0.008);
+          float nebula = fbm2(uv * 3.2 + vec2(2.7, 8.1));
+          float dust = fbm2(uv * 7.0 - vec2(4.2, 1.3));
+          color += vec3(0.012, 0.018, 0.045) * nebula;
+          color += vec3(0.018, 0.006, 0.028) * pow(dust, 3.0);
+          color += starLayer(uv + vec2(0.13, 0.07), 24.0, 0.91);
+          color += starLayer(uv + vec2(0.71, 0.22), 43.0, 0.94) * 0.72;
+          color += starLayer(uv + vec2(0.37, 0.81), 71.0, 0.965) * 0.48;
+          return color;
+        }
+
+        vec3 ejectaColor(float heat, float turbulence) {
+          vec3 outer = vec3(0.16, 0.075, 0.52);
+          vec3 middle = vec3(0.95, 0.12, 0.055);
+          vec3 inner = vec3(1.0, 0.72, 0.28);
+          vec3 color = mix(outer, middle, smoothstep(0.08, 0.62, heat));
+          color = mix(color, inner, smoothstep(0.62, 0.98, heat));
+          color += vec3(0.22, 0.035, 0.015) * turbulence;
+          return color;
+        }
+
+        void main() {
+          vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution.xy) / uResolution.y;
+          float yaw = uPointer.x * 0.22;
+          float pitch = uPointer.y * 0.16;
+          float distanceToOrigin = (5.2 + max(0.0, uSim - EVENT) * 1.6) * uZoom;
+          vec3 ro = vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * distanceToOrigin;
+          vec3 forward = normalize(-ro);
+          vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));
+          vec3 up = cross(right, forward);
+          vec3 rd = normalize(uv.x * right + uv.y * up + 2.15 * forward);
+
+          float collapse = smoothstep(1.55, EVENT, uSim);
+          float blast = smoothstep(EVENT, EVENT + 0.22, uSim);
+          float age = max(0.0, uSim - EVENT);
+          float shellRadius = 0.22 + 3.15 * pow(1.0 - exp(-age * 0.29), 0.72);
+          float shockRadius = 0.16 + 4.25 * (1.0 - exp(-age * 0.39));
+          float screenDistance = length(uv);
+          vec3 color = background(uv);
+
+          float starRadius = mix(0.145, 0.035, collapse);
+          float starMask = (1.0 - smoothstep(starRadius * 0.72, starRadius, screenDistance)) * (1.0 - blast);
+          float surface = fbm3(vec3(uv * 19.0, uTime * 0.16));
+          float limbs = 1.0 - smoothstep(starRadius * 0.15, starRadius, screenDistance);
+          vec3 starColor = mix(vec3(1.0, 0.19, 0.018), vec3(1.0, 0.94, 0.68), limbs * 0.85 + surface * 0.15);
+          color += starColor * starMask * (2.2 + collapse * 5.5 + surface * 1.4);
+          color += vec3(1.0, 0.19, 0.025) * exp(-screenDistance * 8.0) * (0.32 + collapse * 1.8) * (1.0 - blast);
+          color += vec3(1.0, 0.52, 0.16) * exp(-screenDistance * 24.0) * collapse * (1.0 - blast) * 2.0;
+
+          float transmission = 1.0;
+          vec3 accumulated = vec3(0.0);
+          if (blast > 0.001) {
+            float start = max(0.05, distanceToOrigin - shockRadius - 1.5);
+            float end = distanceToOrigin + shockRadius + 1.5;
+            float stepSize = (end - start) / 48.0;
+            float remnantBoost = 1.0 + smoothstep(2.0, 9.0, age) * 0.8;
+
+            for (int i = 0; i < 48; i++) {
+              float travel = start + (float(i) + 0.5) * stepSize;
+              vec3 p = ro + rd * travel;
+              float radius = length(p);
+              float turbulence = fbm3(p * 2.65 + vec3(0.0, age * 0.11, age * 0.16));
+              float fineNoise = noise3(p * 7.2 + vec3(age * 0.24, 0.0, -age * 0.18));
+              float filaments = pow(1.0 - abs(fineNoise * 2.0 - 1.0), 5.0);
+              float shellWidth = 0.16 + age * 0.032;
+              float shellDelta = (radius - shellRadius - (turbulence - 0.38) * 0.35) / shellWidth;
+              float shell = exp(-shellDelta * shellDelta);
+              float body = smoothstep(shellRadius * 0.12, shellRadius * 0.42, radius) * (1.0 - smoothstep(shellRadius * 0.72, shellRadius * 1.08, radius));
+              float largeScale = smoothstep(0.28, 0.72, turbulence);
+              float cloud = largeScale * (0.12 + filaments * 1.25);
+              float density = (shell * 2.2 + body * 0.08) * cloud;
+              float shockWidth = 0.12 + age * 0.008;
+              float shockDelta = (radius - shockRadius - (turbulence - 0.38) * 0.25) / shockWidth;
+              float shock = exp(-shockDelta * shockDelta) * (0.25 + turbulence * 0.25);
+              density += shock;
+              density += shell * pow(fineNoise, 8.0) * 2.0;
+              density *= blast;
+
+              float heat = clamp(1.0 - radius / max(shellRadius, 0.01), 0.0, 1.0);
+              vec3 emission = ejectaColor(heat, turbulence);
+              emission = mix(emission, vec3(0.32, 0.64, 1.0), clamp(shock * 0.65, 0.0, 0.72));
+              emission *= 0.45 + filaments * 1.8;
+              float light = 1.0 / (1.0 + radius * radius * 0.32);
+              float pulse = 0.88 + 0.12 * sin(age * 5.0 + turbulence * 8.0);
+              accumulated += emission * density * light * pulse * transmission * stepSize * 0.42 * remnantBoost;
+              transmission *= exp(-density * stepSize * 0.12);
+              if (transmission < 0.015) break;
+            }
+          }
+          color = color * transmission + accumulated;
+
+          float coreFade = exp(-age * 1.35);
+          color += vec3(1.0, 0.36, 0.075) * exp(-screenDistance * 19.0) * blast * (0.08 + coreFade * 2.8);
+          color += vec3(1.0, 0.72, 0.38) * exp(-screenDistance * 42.0) * blast * coreFade * 2.2;
+          float spikeX = exp(-abs(uv.x) * 92.0) * exp(-abs(uv.y) * 5.5);
+          float spikeY = exp(-abs(uv.y) * 92.0) * exp(-abs(uv.x) * 5.5);
+          color += vec3(1.0, 0.48, 0.2) * (spikeX + spikeY) * blast * coreFade * 0.65;
+          color += vec3(0.28, 0.38, 1.0) * exp(-abs(screenDistance - shockRadius * 0.18) * 16.0) * blast * exp(-age * 0.22) * 0.055;
+
+          float vignette = 1.0 - dot(uv, uv) * 0.42;
+          color *= vignette;
+          color = 1.0 - exp(-color * 1.18);
+          color = pow(max(color, vec3(0.0)), vec3(0.4545));
+          float grain = hash31(vec3(gl_FragCoord.xy, floor(uTime * 24.0))) - 0.5;
+          color += grain * 0.022;
+          fragColor = vec4(color, 1.0);
+        }
+      `;
+
+      function compileShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const message = gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);
+          throw new Error(message || 'Shader compilation failed');
+        }
+        return shader;
+      }
+
+      let program;
+      try {
+        const vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
+        const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
+        program = gl.createProgram();
+        gl.attachShader(program, vertexShader);
+        gl.attachShader(program, fragmentShader);
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(program) || 'Shader linking failed');
+        }
+        gl.deleteShader(vertexShader);
+        gl.deleteShader(fragmentShader);
+      } catch (error) {
+        fallback.hidden = false;
+        fallback.firstElementChild.textContent = 'The visualization could not start. ' + String(error.message || error);
+        launch.classList.add('hidden');
+        return;
+      }
+
+      const uniforms = {
+        resolution: gl.getUniformLocation(program, 'uResolution'),
+        time: gl.getUniformLocation(program, 'uTime'),
+        sim: gl.getUniformLocation(program, 'uSim'),
+        pointer: gl.getUniformLocation(program, 'uPointer'),
+        zoom: gl.getUniformLocation(program, 'uZoom')
+      };
+
+      const DURATION = 14;
+      const EVENT_TIME = 2.8;
+      let simTime = 0;
+      let visualTime = 0;
+      let previousFrame = performance.now();
+      let playing = false;
+      let launched = false;
+      let explosionPlayed = false;
+      let soundOn = false;
+      let pointer = { x: 0, y: 0 };
+      let pointerTarget = { x: 0, y: 0 };
+      let zoom = 1;
+      let zoomTarget = 1;
+      let dragging = false;
+      let audio = null;
+      let ambienceNodes = [];
+      let explosionNodes = [];
+
+      function resize() {
+        const width = Math.max(1, window.innerWidth);
+        const height = Math.max(1, window.innerHeight);
+        const pixelBudget = 1000000;
+        const scale = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(pixelBudget / (width * height)));
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height * scale);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+
+      function formatTime(seconds) {
+        return '00:' + String(Math.floor(seconds)).padStart(2, '0');
+      }
+
+      function phaseForTime(time) {
+        if (time < 1.55) return 'Stable star';
+        if (time < EVENT_TIME) return 'Core collapse';
+        if (time < 4.2) return 'Shock breakout';
+        if (time < 9) return 'Expanding ejecta';
+        return 'Supernova remnant';
+      }
+
+      function updateInterface() {
+        const percent = Math.min(100, (simTime / DURATION) * 100);
+        progress.style.width = percent + '%';
+        phaseLabel.textContent = phaseForTime(simTime);
+        clockLabel.textContent = formatTime(simTime) + ' / 00:14';
+        liveLabel.textContent = playing ? 'Simulation live' : simTime >= DURATION ? 'Remnant stable' : launched ? 'Simulation paused' : 'Systems ready';
+      }
+
+      function makeNoiseBuffer(context, seconds) {
+        const buffer = context.createBuffer(1, Math.floor(context.sampleRate * seconds), context.sampleRate);
+        const data = buffer.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < data.length; i++) {
+          const white = Math.random() * 2 - 1;
+          last = last * 0.72 + white * 0.28;
+          data[i] = last;
+        }
+        return buffer;
+      }
+
+      function initAudio() {
+        if (audio) return audio.context;
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return null;
+        const context = new AudioContext();
+        const master = context.createGain();
+        const compressor = context.createDynamicsCompressor();
+        master.gain.value = 0.62;
+        compressor.threshold.value = -18;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 8;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.35;
+        master.connect(compressor);
+        compressor.connect(context.destination);
+        audio = { context, master };
+        return context;
+      }
+
+      function stopNodes(nodes) {
+        nodes.forEach(node => {
+          try { node.stop(); } catch (error) { }
+          try { node.disconnect(); } catch (error) { }
+        });
+      }
+
+      function stopAmbience() {
+        stopNodes(ambienceNodes);
+        ambienceNodes = [];
+      }
+
+      function stopExplosion() {
+        stopNodes(explosionNodes);
+        explosionNodes = [];
+      }
+
+      function startAmbience() {
+        if (!soundOn || !audio || simTime >= EVENT_TIME) return;
+        stopAmbience();
+        const context = audio.context;
+        const gain = context.createGain();
+        const filter = context.createBiquadFilter();
+        const noise = context.createBufferSource();
+        const low = context.createOscillator();
+        const lowGain = context.createGain();
+        const lfo = context.createOscillator();
+        const lfoGain = context.createGain();
+        const now = context.currentTime;
+        filter.type = 'lowpass';
+        filter.frequency.value = 155;
+        filter.Q.value = 0.7;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + 1.4);
+        noise.buffer = makeNoiseBuffer(context, 4);
+        noise.loop = true;
+        low.type = 'sine';
+        low.frequency.value = 43;
+        lowGain.gain.value = 0.055;
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.17;
+        lfoGain.gain.value = 42;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        noise.connect(filter);
+        filter.connect(gain);
+        low.connect(lowGain);
+        lowGain.connect(gain);
+        gain.connect(audio.master);
+        noise.start();
+        low.start();
+        lfo.start();
+        ambienceNodes = [noise, low, lfo, gain, filter, lowGain, lfoGain];
+      }
+
+      function playExplosion() {
+        if (!soundOn || !audio) return;
+        stopExplosion();
+        const context = audio.context;
+        const now = context.currentTime;
+        const duration = 5.5;
+        const noise = context.createBufferSource();
+        const noiseFilter = context.createBiquadFilter();
+        const noiseGain = context.createGain();
+        const sub = context.createOscillator();
+        const subGain = context.createGain();
+        const crackle = context.createBufferSource();
+        const crackleFilter = context.createBiquadFilter();
+        const crackleGain = context.createGain();
+        noise.buffer = makeNoiseBuffer(context, duration);
+        noiseFilter.type = 'lowpass';
+        noiseFilter.frequency.setValueAtTime(2400, now);
+        noiseFilter.frequency.exponentialRampToValueAtTime(72, now + duration);
+        noiseFilter.Q.value = 0.8;
+        noiseGain.gain.setValueAtTime(0.0001, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.95, now + 0.035);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(82, now);
+        sub.frequency.exponentialRampToValueAtTime(27, now + 2.8);
+        subGain.gain.setValueAtTime(0.0001, now);
+        subGain.gain.exponentialRampToValueAtTime(0.48, now + 0.025);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
+        crackle.buffer = makeNoiseBuffer(context, 1.8);
+        crackleFilter.type = 'bandpass';
+        crackleFilter.frequency.value = 1100;
+        crackleFilter.Q.value = 0.55;
+        crackleGain.gain.setValueAtTime(0.0001, now + 0.12);
+        crackleGain.gain.exponentialRampToValueAtTime(0.12, now + 0.18);
+        crackleGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+        noise.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(audio.master);
+        sub.connect(subGain);
+        subGain.connect(audio.master);
+        crackle.connect(crackleFilter);
+        crackleFilter.connect(crackleGain);
+        crackleGain.connect(audio.master);
+        noise.start(now);
+        sub.start(now);
+        crackle.start(now + 0.12);
+        noise.stop(now + duration);
+        sub.stop(now + 4);
+        crackle.stop(now + 2);
+        explosionNodes = [noise, noiseFilter, noiseGain, sub, subGain, crackle, crackleFilter, crackleGain];
+      }
+
+      function setSound(enabled) {
+        soundOn = enabled;
+        soundButton.textContent = enabled ? 'Sound on' : 'Sound off';
+        soundButton.setAttribute('aria-pressed', String(enabled));
+        if (enabled) {
+          const context = initAudio();
+          if (context) {
+            context.resume();
+            if (simTime < EVENT_TIME) startAmbience();
+          }
+        } else {
+          stopAmbience();
+          stopExplosion();
+          if (audio) audio.context.suspend();
+        }
+      }
+
+      function resetSimulation() {
+        simTime = 0;
+        explosionPlayed = false;
+        stopExplosion();
+        if (soundOn) startAmbience();
+        playing = true;
+        launched = true;
+        liveLabel.textContent = 'Simulation live';
+      }
+
+      function launchSimulation() {
+        launch.classList.add('hidden');
+        resetSimulation();
+        setSound(true);
+      }
+
+      launchButton.addEventListener('click', launchSimulation);
+      replayButton.addEventListener('click', () => {
+        launch.classList.add('hidden');
+        resetSimulation();
+        if (soundOn && audio) audio.context.resume();
+      });
+      soundButton.addEventListener('click', () => setSound(!soundOn));
+
+      canvas.addEventListener('pointerdown', event => {
+        dragging = true;
+        canvas.setPointerCapture(event.pointerId);
+      });
+      canvas.addEventListener('pointermove', event => {
+        if (!dragging) return;
+        pointerTarget.x = (event.clientX / window.innerWidth - 0.5) * 2;
+        pointerTarget.y = -(event.clientY / window.innerHeight - 0.5) * 2;
+      });
+      canvas.addEventListener('pointerup', event => {
+        dragging = false;
+        if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+      });
+      canvas.addEventListener('pointercancel', () => { dragging = false; });
+      canvas.addEventListener('wheel', event => {
+        event.preventDefault();
+        zoomTarget = Math.max(0.72, Math.min(1.42, zoomTarget + event.deltaY * 0.001));
+      }, { passive: false });
+      window.addEventListener('keydown', event => {
+        if (event.key.toLowerCase() === 'r') {
+          launch.classList.add('hidden');
+          resetSimulation();
+        }
+        if (event.key.toLowerCase() === 'm') setSound(!soundOn);
+      });
+      window.addEventListener('resize', resize);
+      document.addEventListener('visibilitychange', () => {
+        previousFrame = performance.now();
+        if (audio && soundOn && !document.hidden) audio.context.resume();
+      });
+
+      function frame(now) {
+        const elapsed = Math.max(0, (now - previousFrame) / 1000);
+        const delta = Math.min(elapsed, 0.05);
+        previousFrame = now;
+        visualTime += delta;
+        if (playing) {
+          simTime = Math.min(DURATION, simTime + Math.min(elapsed, 1));
+          if (!explosionPlayed && simTime >= EVENT_TIME) {
+            explosionPlayed = true;
+            stopAmbience();
+            playExplosion();
+          }
+          if (simTime >= DURATION) playing = false;
+        }
+        pointer.x += (pointerTarget.x - pointer.x) * 0.045;
+        pointer.y += (pointerTarget.y - pointer.y) * 0.045;
+        zoom += (zoomTarget - zoom) * 0.075;
+        gl.useProgram(program);
+        gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
+        gl.uniform1f(uniforms.time, visualTime);
+        gl.uniform1f(uniforms.sim, simTime);
+        gl.uniform2f(uniforms.pointer, pointer.x, pointer.y);
+        gl.uniform1f(uniforms.zoom, zoom);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        updateInterface();
+        requestAnimationFrame(frame);
+      }
+
+      resize();
+      updateInterface();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
