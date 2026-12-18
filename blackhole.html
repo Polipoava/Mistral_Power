@@ -35,7 +35,7 @@
     <canvas id="c"></canvas>
     <div id="hud">
         <h1>SAGITTARIUS A*</h1>
-        <p>Relativistic render · <span id="fps">WebGL2</span></p>
+        <p>Relativistic render · Pulsar companion · <span id="fps">WebGL2</span></p>
     </div>
     <div id="hint">Drag to orbit · Pinch or scroll to zoom</div>
     <div id="panel">
@@ -87,10 +87,14 @@
             uniform vec3 uForward;
             uniform float uTanFov;
             uniform int uSteps;
+            uniform vec3 uPulsarPos;
+            uniform vec3 uPulsarAxis;
 
             const float PI = 3.14159265359;
             const float INNER = 3.0;
             const float OUTER = 12.0;
+            const float PULSAR_RADIUS = 0.4;
+            const float BEAM_LENGTH = 7.0;
 
             float hash21(vec2 p) {
                 p = fract(p * vec2(123.34, 456.21));
@@ -173,7 +177,9 @@
                 vec3 color = vec3(0.0);
                 bool captured = false;
                 bool escaped = false;
+                bool pulsarHit = false;
                 int diskHits = 0;
+                vec3 beamGlow = vec3(0.0);
 
                 for (int i = 0; i < 256; i++) {
                     if (i >= uSteps) break;
@@ -188,6 +194,8 @@
                     }
 
                     float stepSize = clamp(0.045 * radius, 0.012, 0.32);
+                    float pulsarDistance = length(position - uPulsarPos);
+                    if (pulsarDistance < 2.0) stepSize = min(stepSize, 0.08);
                     vec3 oldPosition = position;
                     vec3 oldDirection = direction;
                     vec3 acceleration = -1.5 * h2 * position / pow(radius, 5.0);
@@ -207,19 +215,45 @@
                         }
                     }
 
+                    pulsarDistance = length(position - uPulsarPos);
+                    vec3 pulsarOffset = position - uPulsarPos;
+                    if (pulsarDistance < PULSAR_RADIUS) {
+                        vec3 normal = pulsarOffset / max(pulsarDistance, 0.0001);
+                        float pole = abs(dot(normal, uPulsarAxis));
+                        float hotSpot = pow(pole, 6.0);
+                        color += mix(vec3(0.2, 0.55, 1.0), vec3(1.0), hotSpot) * 5.0;
+                        pulsarHit = true;
+                        break;
+                    }
+
+                    float axial = abs(dot(pulsarOffset, uPulsarAxis));
+                    if (axial > PULSAR_RADIUS && axial < BEAM_LENGTH) {
+                        float beamRadius = 0.06 + axial * 0.1;
+                        float perpendicular = length(pulsarOffset - uPulsarAxis * dot(pulsarOffset, uPulsarAxis));
+                        float beam = exp(-(perpendicular * perpendicular) / (beamRadius * beamRadius));
+                        float fade = 1.0 - axial / BEAM_LENGTH;
+                        vec3 beamColor = mix(vec3(0.2, 0.65, 1.0), vec3(0.8, 0.35, 1.0), axial / BEAM_LENGTH);
+                        beamGlow += beamColor * beam * fade * stepSize * 2.5;
+                    }
+                    float halo = exp(-pulsarDistance * 3.0);
+                    beamGlow += vec3(0.2, 0.5, 1.0) * halo * stepSize * 0.4;
+
                     if (length(position) < 1.0) {
                         captured = true;
                         break;
                     }
                 }
 
-                if (escaped || (!captured && length(position) > 20.0)) {
+                if (!pulsarHit && (escaped || (!captured && length(position) > 20.0))) {
                     color += starfield(normalize(direction));
                 }
 
+                color += beamGlow;
                 float ringOffset = (impact - 2.598) * 12.0;
                 float photonRing = exp(-ringOffset * ringOffset);
-                color += vec3(1.0, 0.5, 0.15) * photonRing * (captured ? 1.8 : 0.35);
+                float ringStrength = captured ? 1.8 : 0.35;
+                if (pulsarHit) ringStrength = 0.0;
+                color += vec3(1.0, 0.5, 0.15) * photonRing * ringStrength;
                 fragColor = vec4(max(color, vec3(0.0)), 1.0);
             }`;
 
@@ -283,7 +317,7 @@
             const sceneUniforms = {};
             const postUniforms = {};
 
-            ['uResolution', 'uTime', 'uCamPos', 'uRight', 'uUp', 'uForward', 'uTanFov', 'uSteps'].forEach(name => {
+            ['uResolution', 'uTime', 'uCamPos', 'uRight', 'uUp', 'uForward', 'uTanFov', 'uSteps', 'uPulsarPos', 'uPulsarAxis'].forEach(name => {
                 sceneUniforms[name] = gl.getUniformLocation(sceneProgram, name);
             });
             ['uScene', 'uTexel', 'uExposure'].forEach(name => {
@@ -399,6 +433,20 @@
                 gl.uniform1f(sceneUniforms.uTime, time);
                 gl.uniform1f(sceneUniforms.uTanFov, Math.tan(45 * Math.PI / 360));
                 gl.uniform1i(sceneUniforms.uSteps, Number(qualitySelect.value));
+                const orbit = time * 0.35;
+                const pulsarPosition = [
+                    Math.cos(orbit) * 7.5,
+                    2.2 + Math.sin(orbit) * 1.2,
+                    Math.sin(orbit) * 7.5
+                ];
+                const spinPhase = time * 16;
+                const magneticAxis = [
+                    Math.sin(0.55) * Math.cos(spinPhase),
+                    Math.cos(0.55),
+                    Math.sin(0.55) * Math.sin(spinPhase)
+                ];
+                gl.uniform3fv(sceneUniforms.uPulsarPos, pulsarPosition);
+                gl.uniform3fv(sceneUniforms.uPulsarAxis, magneticAxis);
                 updateCamera();
                 gl.drawArrays(gl.TRIANGLES, 0, 3);
 
