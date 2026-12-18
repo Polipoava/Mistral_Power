@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#03050b">
+  <meta name="theme-color" content="#02040a">
   <title>Supernova — Deep Field Observatory</title>
   <style>
     :root {
       color-scheme: dark;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #03050b;
+      background: #02040a;
       color: #f4f6fb;
     }
 
@@ -20,11 +20,10 @@
       height: 100%;
       margin: 0;
       overflow: hidden;
-      background: #03050b;
+      background: #02040a;
     }
 
     body { position: relative; }
-
     button { font: inherit; }
 
     #universe {
@@ -56,7 +55,7 @@
       gap: 24px;
     }
 
-    .brand { max-width: 430px; }
+    .brand { max-width: 450px; }
 
     .eyebrow {
       margin: 0 0 12px;
@@ -70,9 +69,9 @@
 
     h1 {
       margin: 0;
-      font-size: clamp(28px, 4vw, 54px);
+      font-size: clamp(30px, 4.4vw, 58px);
       font-weight: 300;
-      letter-spacing: -.055em;
+      letter-spacing: -.06em;
       line-height: .95;
     }
 
@@ -114,7 +113,7 @@
       position: absolute;
       top: 50%;
       right: clamp(20px, 4vw, 54px);
-      width: 166px;
+      width: 184px;
       transform: translateY(-50%);
       color: #8e9bb5;
       font-size: 9px;
@@ -142,7 +141,7 @@
     .bottom-bar { align-items: flex-end; }
 
     .transport {
-      width: min(620px, 100%);
+      width: min(680px, 100%);
       padding: 16px 18px;
       border: 1px solid #ffffff16;
       border-radius: 14px;
@@ -155,7 +154,7 @@
     .transport-main {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
 
     .icon-button, .sound-button {
@@ -183,16 +182,18 @@
       width: 38px;
       height: 38px;
       border-radius: 50%;
-      font-size: 19px;
+      font-size: 17px;
       line-height: 1;
     }
+
+    #playButton { font-size: 13px; }
 
     .timeline { flex: 1; min-width: 0; }
 
     .timeline-track {
+      position: relative;
       width: 100%;
       height: 3px;
-      overflow: hidden;
       border-radius: 4px;
       background: #ffffff18;
     }
@@ -204,6 +205,14 @@
       background: linear-gradient(90deg, #ffbf7c, #ff6846 45%, #9c8cff);
       box-shadow: 0 0 12px #ff875c;
       transition: width .08s linear;
+    }
+
+    .timeline-marker {
+      position: absolute;
+      top: -3px;
+      width: 1px;
+      height: 9px;
+      background: #ffffff45;
     }
 
     .timeline-meta {
@@ -220,13 +229,47 @@
     #phase { color: #d5dceb; }
 
     .sound-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       flex: 0 0 auto;
-      min-width: 94px;
+      min-width: 104px;
       padding: 10px 12px;
       border-radius: 8px;
       font-size: 10px;
       letter-spacing: .08em;
       text-transform: uppercase;
+    }
+
+    .sound-bars {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 12px;
+    }
+
+    .sound-bars span {
+      display: block;
+      width: 2px;
+      height: 4px;
+      border-radius: 2px;
+      background: #ffb07c;
+      opacity: .45;
+    }
+
+    .sound-button[aria-pressed="true"] .sound-bars span {
+      opacity: 1;
+      animation: sound-bar .7s ease-in-out infinite alternate;
+    }
+
+    .sound-button[aria-pressed="true"] .sound-bars span:nth-child(2) { animation-delay: -.35s; }
+    .sound-button[aria-pressed="true"] .sound-bars span:nth-child(3) { animation-delay: -.15s; }
+    .sound-button[aria-pressed="true"] .sound-bars span:nth-child(4) { animation-delay: -.5s; }
+
+    @keyframes sound-bar {
+      from { height: 3px; }
+      to { height: 12px; }
     }
 
     .hint {
@@ -244,7 +287,7 @@
       display: grid;
       place-items: center;
       padding: 24px;
-      background: radial-gradient(circle at center, #07101b30, #03050b80);
+      background: radial-gradient(circle at center, #07101b20, #02040a70);
       transition: opacity .7s ease, visibility .7s;
       pointer-events: auto;
     }
@@ -272,7 +315,7 @@
     }
 
     .launch-card p:not(.eyebrow) {
-      max-width: 310px;
+      max-width: 320px;
       margin: 18px auto 26px;
       color: #9ca9c2;
       font-size: 13px;
@@ -311,7 +354,7 @@
       display: grid;
       place-items: center;
       padding: 30px;
-      background: #03050b;
+      background: #02040a;
       color: #d9e0ef;
       text-align: center;
       line-height: 1.7;
@@ -321,52 +364,63 @@
 
     @media (max-width: 700px) {
       .interface { padding: 20px; }
-      .readout, .hint { display: none; }
+      .readout, .hint, #fullscreenButton { display: none; }
       .subtitle { max-width: 250px; }
       .bottom-bar { display: block; }
       .transport { padding: 13px; }
-      .transport-main { gap: 10px; }
-      .sound-button { min-width: 78px; padding: 9px; font-size: 9px; }
+      .transport-main { gap: 9px; }
+      .sound-button { min-width: 82px; padding: 9px; font-size: 9px; }
+      .sound-bars { display: none; }
       .launch-card { padding: 28px 22px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition-duration: .01ms !important; }
+      *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
-  <canvas id="universe" aria-label="Real-time supernova simulation"></canvas>
+  <canvas id="universe" aria-label="Real-time HDR supernova simulation"></canvas>
 
   <div class="interface">
     <div class="topbar">
       <div class="brand">
         <p class="eyebrow">Deep field observatory / SN–01</p>
         <h1>Super<span>nova</span></h1>
-        <p class="subtitle">Core-collapse event · real-time volumetric visualization</p>
+        <p class="subtitle">Core-collapse event · cinematic volumetric visualization</p>
       </div>
       <div class="live"><span class="live-dot"></span><span id="liveLabel">Systems ready</span></div>
     </div>
 
     <aside class="readout" aria-label="Simulation readout">
       <div class="readout-row"><span>Event type</span><strong>Type II</strong></div>
-      <div class="readout-row"><span>Mechanism</span><strong>Core collapse</strong></div>
-      <div class="readout-row"><span>Shock velocity</span><strong>30,000 km/s</strong></div>
-      <div class="readout-row"><span>Renderer</span><strong>WebGL2</strong></div>
+      <div class="readout-row"><span>Phase</span><strong id="phaseReadout">Stable star</strong></div>
+      <div class="readout-row"><span>Core temp</span><strong id="temperatureReadout">~10⁹ K</strong></div>
+      <div class="readout-row"><span>Remnant radius</span><strong id="radiusReadout">0.01 pc</strong></div>
+      <div class="readout-row"><span>Renderer</span><strong>HDR WebGL2</strong></div>
     </aside>
 
     <div class="bottom-bar">
       <div class="transport">
         <div class="transport-main">
+          <button class="icon-button" id="playButton" type="button" aria-label="Play simulation" title="Play / pause (Space)">▶</button>
           <button class="icon-button" id="replayButton" type="button" aria-label="Replay simulation" title="Replay (R)">↻</button>
           <div class="timeline">
-            <div class="timeline-track"><div class="timeline-progress" id="timelineProgress"></div></div>
-            <div class="timeline-meta"><span id="phase">Stable star</span><span id="clock">00:00 / 00:14</span></div>
+            <div class="timeline-track">
+              <div class="timeline-progress" id="timelineProgress"></div>
+              <span class="timeline-marker" style="left: 18.75%"></span>
+              <span class="timeline-marker" style="left: 31.25%"></span>
+            </div>
+            <div class="timeline-meta"><span id="phase">Stable star</span><span id="clock">00:00 / 00:16</span></div>
           </div>
-          <button class="sound-button" id="soundButton" type="button" aria-pressed="false" title="Toggle sound (M)">Sound off</button>
+          <button class="sound-button" id="soundButton" type="button" aria-pressed="false" title="Toggle sound (M)">
+            <span id="soundLabel">Sound off</span>
+            <span class="sound-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          </button>
+          <button class="icon-button" id="fullscreenButton" type="button" aria-label="Toggle fullscreen" title="Fullscreen (F)">⛶</button>
         </div>
       </div>
-      <p class="hint">Drag to orbit · Scroll to zoom<br>R replay · M sound</p>
+      <p class="hint">Drag to orbit · Scroll to zoom<br>Space pause · R replay · M sound</p>
     </div>
   </div>
 
@@ -374,35 +428,47 @@
     <div class="launch-card">
       <p class="eyebrow">Stellar core collapse</p>
       <h2>Witness a star die.</h2>
-      <p>An immersive WebGL2 simulation of a supernova, from gravitational collapse to an expanding turbulent remnant.</p>
+      <p>An HDR WebGL2 journey from gravitational collapse to a turbulent, glowing supernova remnant.</p>
       <button class="launch-button" id="launchButton" type="button">Initiate simulation →</button>
-      <small class="launch-note">Best experienced with sound · headphones recommended</small>
+      <small class="launch-note">Cinematic sound · headphones recommended</small>
     </div>
   </div>
 
   <div id="fallback" hidden>
-    <div><strong>WebGL2 is required for this simulation.</strong><br>Please open this page in a current version of Chrome, Firefox, Edge, or Safari with hardware acceleration enabled.</div>
+    <div><strong>WebGL2 is required for this simulation.</strong><br>Please open this page in a current browser with hardware acceleration enabled.</div>
   </div>
 
   <script>
     (() => {
       'use strict';
 
-      const canvas = document.getElementById('universe');
-      const launch = document.getElementById('launch');
-      const launchButton = document.getElementById('launchButton');
-      const replayButton = document.getElementById('replayButton');
-      const soundButton = document.getElementById('soundButton');
-      const progress = document.getElementById('timelineProgress');
-      const phaseLabel = document.getElementById('phase');
-      const clockLabel = document.getElementById('clock');
-      const liveLabel = document.getElementById('liveLabel');
-      const fallback = document.getElementById('fallback');
-      const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+      const byId = id => document.getElementById(id);
+      const canvas = byId('universe');
+      const launch = byId('launch');
+      const launchButton = byId('launchButton');
+      const playButton = byId('playButton');
+      const replayButton = byId('replayButton');
+      const soundButton = byId('soundButton');
+      const soundLabel = byId('soundLabel');
+      const fullscreenButton = byId('fullscreenButton');
+      const progress = byId('timelineProgress');
+      const phaseLabel = byId('phase');
+      const phaseReadout = byId('phaseReadout');
+      const temperatureReadout = byId('temperatureReadout');
+      const radiusReadout = byId('radiusReadout');
+      const clockLabel = byId('clock');
+      const liveLabel = byId('liveLabel');
+      const fallback = byId('fallback');
+      const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+
+      function showError(error) {
+        fallback.hidden = false;
+        fallback.firstElementChild.textContent = 'The visualization could not start. ' + String(error && error.message ? error.message : error);
+        launch.classList.add('hidden');
+      }
 
       if (!gl) {
-        fallback.hidden = false;
-        launch.classList.add('hidden');
+        showError('WebGL2 is not available in this browser.');
         return;
       }
 
@@ -416,7 +482,7 @@
         }
       `;
 
-      const fragmentSource = `#version 300 es
+      const sceneSource = `#version 300 es
         precision highp float;
         in vec2 vUv;
         out vec4 fragColor;
@@ -427,7 +493,7 @@
         uniform float uZoom;
 
         #define PI 3.141592653589793
-        #define EVENT 2.8
+        #define EVENT 3.0
 
         float hash31(vec3 p) {
           p = fract(p * 0.1031);
@@ -474,7 +540,7 @@
         float fbm2(vec2 p) {
           float value = 0.0;
           float amplitude = 0.5;
-          for (int i = 0; i  < 4; i++) {
+          for (int i = 0; i < 4; i++) {
             value += amplitude * noise2(p);
             p = p * 2.04 + vec2(7.3, 11.8);
             amplitude *= 0.5;
@@ -488,119 +554,188 @@
           vec2 gv = fract(grid) - 0.5;
           float h = hash21(id + scale);
           vec2 offset = vec2(hash21(id + 4.1), hash21(id + 8.7)) - 0.5;
-          float d = length(gv - offset * 0.72);
-          float star = (1.0 - smoothstep(0.0, 0.055, d)) * step(threshold, h);
+          vec2 delta = gv - offset * 0.72;
+          float d = length(delta);
+          float core = 1.0 - smoothstep(0.0, 0.035, d);
+          float halo = exp(-d * 22.0) * 0.08;
+          float spikes = (exp(-abs(delta.x) * 90.0) * exp(-abs(delta.y) * 8.0) + exp(-abs(delta.y) * 90.0) * exp(-abs(delta.x) * 8.0)) * 0.03;
           float twinkle = 0.72 + 0.28 * sin(uTime * (0.7 + h * 2.0) + h * 30.0);
           vec3 tint = mix(vec3(0.55, 0.68, 1.0), vec3(1.0, 0.77, 0.55), hash21(id + 2.8));
-          return tint * star * twinkle * (0.35 + h * 0.9);
+          return tint * (core + halo + spikes) * step(threshold, h) * twinkle * (0.25 + h * 0.9);
         }
 
         vec3 background(vec2 uv) {
-          vec3 color = vec3(0.0015, 0.0025, 0.008);
-          float nebula = fbm2(uv * 3.2 + vec2(2.7, 8.1));
-          float dust = fbm2(uv * 7.0 - vec2(4.2, 1.3));
-          color += vec3(0.012, 0.018, 0.045) * nebula;
-          color += vec3(0.018, 0.006, 0.028) * pow(dust, 3.0);
-          color += starLayer(uv + vec2(0.13, 0.07), 24.0, 0.91);
-          color += starLayer(uv + vec2(0.71, 0.22), 43.0, 0.94) * 0.72;
-          color += starLayer(uv + vec2(0.37, 0.81), 71.0, 0.965) * 0.48;
-          return color;
-        }
-
-        vec3 ejectaColor(float heat, float turbulence) {
-          vec3 outer = vec3(0.16, 0.075, 0.52);
-          vec3 middle = vec3(0.95, 0.12, 0.055);
-          vec3 inner = vec3(1.0, 0.72, 0.28);
-          vec3 color = mix(outer, middle, smoothstep(0.08, 0.62, heat));
-          color = mix(color, inner, smoothstep(0.62, 0.98, heat));
-          color += vec3(0.22, 0.035, 0.015) * turbulence;
+          vec3 color = vec3(0.0008, 0.0015, 0.006);
+          float nebula = fbm2(uv * 3.0 + vec2(2.7, 8.1));
+          float dust = fbm2(uv * 8.0 - vec2(4.2, 1.3));
+          float bandDelta = (uv.y + uv.x * 0.28) * 3.2;
+          float band = exp(-bandDelta * bandDelta);
+          color += vec3(0.008, 0.012, 0.035) * nebula;
+          color += vec3(0.025, 0.008, 0.04) * pow(dust, 3.0);
+          color += vec3(0.012, 0.018, 0.04) * band * nebula;
+          color += starLayer(uv + vec2(0.13, 0.07), 30.0, 0.96) * 0.55;
+          color += starLayer(uv + vec2(0.71, 0.22), 55.0, 0.975) * 0.35;
+          color += starLayer(uv + vec2(0.37, 0.81), 90.0, 0.985) * 0.22;
           return color;
         }
 
         void main() {
-          vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution.xy) / uResolution.y;
-          float yaw = uPointer.x * 0.22;
-          float pitch = uPointer.y * 0.16;
-          float distanceToOrigin = (5.2 + max(0.0, uSim - EVENT) * 1.6) * uZoom;
+          vec2 screen = (vUv - 0.5) * vec2(uResolution.x / uResolution.y, 1.0);
+          float age = max(0.0, uSim - EVENT);
+          float collapse = smoothstep(1.55, EVENT, uSim);
+          float blast = smoothstep(EVENT, EVENT + 0.18, uSim);
+          float yaw = uPointer.x * 0.32 + sin(uTime * 0.07) * 0.025;
+          float pitch = uPointer.y * 0.22;
+          float distanceToOrigin = (5.4 + age * 1.0) * uZoom;
           vec3 ro = vec3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * distanceToOrigin;
           vec3 forward = normalize(-ro);
           vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));
           vec3 up = cross(right, forward);
-          vec3 rd = normalize(uv.x * right + uv.y * up + 2.15 * forward);
+          vec3 rd = normalize(screen.x * right + screen.y * up + 2.0 * forward);
+          float shellRadius = 0.18 + 2.65 * pow(1.0 - exp(-age * 0.32), 0.68);
+          float shockRadius = 0.12 + 3.5 * (1.0 - exp(-age * 0.42));
+          vec3 color = background(screen);
 
-          float collapse = smoothstep(1.55, EVENT, uSim);
-          float blast = smoothstep(EVENT, EVENT + 0.22, uSim);
-          float age = max(0.0, uSim - EVENT);
-          float shellRadius = 0.22 + 3.15 * pow(1.0 - exp(-age * 0.29), 0.72);
-          float shockRadius = 0.16 + 4.25 * (1.0 - exp(-age * 0.39));
-          float screenDistance = length(uv);
-          vec3 color = background(uv);
-
-          float starRadius = mix(0.145, 0.035, collapse);
-          float starMask = (1.0 - smoothstep(starRadius * 0.72, starRadius, screenDistance)) * (1.0 - blast);
-          float surface = fbm3(vec3(uv * 19.0, uTime * 0.16));
-          float limbs = 1.0 - smoothstep(starRadius * 0.15, starRadius, screenDistance);
-          vec3 starColor = mix(vec3(1.0, 0.19, 0.018), vec3(1.0, 0.94, 0.68), limbs * 0.85 + surface * 0.15);
-          color += starColor * starMask * (2.2 + collapse * 5.5 + surface * 1.4);
-          color += vec3(1.0, 0.19, 0.025) * exp(-screenDistance * 8.0) * (0.32 + collapse * 1.8) * (1.0 - blast);
-          color += vec3(1.0, 0.52, 0.16) * exp(-screenDistance * 24.0) * collapse * (1.0 - blast) * 2.0;
+          float starRadius = mix(0.52, 0.14, collapse);
+          float b = dot(ro, rd);
+          float c = dot(ro, ro) - starRadius * starRadius;
+          float h = b * b - c;
+          if (h > 0.0 && blast < 0.999) {
+            float travel = -b - sqrt(h);
+            vec3 p = ro + rd * travel;
+            vec3 normal = normalize(p);
+            float granulation = fbm3(normal * 8.0 + vec3(uTime * 0.12));
+            float facing = max(dot(normal, -rd), 0.0);
+            float limb = pow(facing, 0.38);
+            float hot = smoothstep(0.25, 0.85, granulation + facing * 0.35);
+            vec3 starColor = mix(vec3(1.0, 0.08, 0.002), vec3(1.0, 0.88, 0.48), hot);
+            color += starColor * (1.8 + limb * 3.5 + granulation * 1.5 + collapse * 5.0) * (1.0 - blast);
+          }
+          float closest = length(cross(ro, rd));
+          color += vec3(1.0, 0.12, 0.015) * exp(-closest * 5.0) * (0.25 + collapse * 2.4) * (1.0 - blast);
+          color += vec3(1.0, 0.5, 0.12) * exp(-closest * 18.0) * collapse * (1.0 - blast) * 2.5;
 
           float transmission = 1.0;
           vec3 accumulated = vec3(0.0);
           if (blast > 0.001) {
-            float start = max(0.05, distanceToOrigin - shockRadius - 1.5);
-            float end = distanceToOrigin + shockRadius + 1.5;
-            float stepSize = (end - start) / 48.0;
-            float remnantBoost = 1.0 + smoothstep(2.0, 9.0, age) * 0.8;
-
-            for (int i = 0; i < 48; i++) {
+            float start = max(0.05, distanceToOrigin - shockRadius - 1.8);
+            float end = distanceToOrigin + shockRadius + 1.8;
+            float stepSize = (end - start) / 56.0;
+            float remnantBoost = 1.0 + smoothstep(4.0, 12.0, age) * 0.65;
+            for (int i = 0; i < 56; i++) {
               float travel = start + (float(i) + 0.5) * stepSize;
               vec3 p = ro + rd * travel;
               float radius = length(p);
-              float turbulence = fbm3(p * 2.65 + vec3(0.0, age * 0.11, age * 0.16));
-              float fineNoise = noise3(p * 7.2 + vec3(age * 0.24, 0.0, -age * 0.18));
-              float filaments = pow(1.0 - abs(fineNoise * 2.0 - 1.0), 5.0);
-              float shellWidth = 0.16 + age * 0.032;
-              float shellDelta = (radius - shellRadius - (turbulence - 0.38) * 0.35) / shellWidth;
+              float turbulence = fbm3(p * 2.35 + vec3(age * 0.07, age * 0.11, -age * 0.09));
+              float fineNoise = noise3(p * 8.2 + vec3(age * 0.19, 0.0, -age * 0.14));
+              float ridged = pow(1.0 - abs(fineNoise * 2.0 - 1.0), 4.0);
+              vec3 direction = p / max(radius, 0.001);
+              float angle = atan(direction.y, direction.x + 0.0001);
+              float streams = pow(0.5 + 0.5 * sin(angle * 13.0 + turbulence * 9.0 + direction.z * 4.0), 6.0);
+              float shellWidth = 0.13 + age * 0.024;
+              float warp = (turbulence - 0.38) * 0.58 + (fineNoise - 0.5) * 0.12;
+              float shellDelta = (radius - shellRadius - warp) / shellWidth;
               float shell = exp(-shellDelta * shellDelta);
-              float body = smoothstep(shellRadius * 0.12, shellRadius * 0.42, radius) * (1.0 - smoothstep(shellRadius * 0.72, shellRadius * 1.08, radius));
-              float largeScale = smoothstep(0.28, 0.72, turbulence);
-              float cloud = largeScale * (0.12 + filaments * 1.25);
-              float density = (shell * 2.2 + body * 0.08) * cloud;
-              float shockWidth = 0.12 + age * 0.008;
-              float shockDelta = (radius - shockRadius - (turbulence - 0.38) * 0.25) / shockWidth;
-              float shock = exp(-shockDelta * shockDelta) * (0.25 + turbulence * 0.25);
+              float body = smoothstep(shellRadius * 0.08, shellRadius * 0.35, radius) * (1.0 - smoothstep(shellRadius * 0.65, shellRadius * 1.04, radius));
+              float largeScale = smoothstep(0.25, 0.72, turbulence);
+              float cloud = largeScale * (0.08 + ridged * 1.35 + streams * 0.28);
+              float density = (shell * 2.1 + body * 0.05) * cloud;
+              float shockWidth = 0.1 + age * 0.008;
+              float shockDelta = (radius - shockRadius - warp * 0.55) / shockWidth;
+              float shock = exp(-shockDelta * shockDelta) * (0.28 + turbulence * 0.28);
               density += shock;
-              density += shell * pow(fineNoise, 8.0) * 2.0;
+              density += shell * pow(fineNoise, 8.0) * 2.2;
               density *= blast;
 
               float heat = clamp(1.0 - radius / max(shellRadius, 0.01), 0.0, 1.0);
-              vec3 emission = ejectaColor(heat, turbulence);
-              emission = mix(emission, vec3(0.32, 0.64, 1.0), clamp(shock * 0.65, 0.0, 0.72));
-              emission *= 0.45 + filaments * 1.8;
-              float light = 1.0 / (1.0 + radius * radius * 0.32);
-              float pulse = 0.88 + 0.12 * sin(age * 5.0 + turbulence * 8.0);
-              accumulated += emission * density * light * pulse * transmission * stepSize * 0.42 * remnantBoost;
-              transmission *= exp(-density * stepSize * 0.12);
-              if (transmission < 0.015) break;
+              vec3 emission = mix(vec3(0.22, 0.025, 0.12), vec3(1.0, 0.16, 0.025), smoothstep(0.06, 0.62, heat));
+              emission = mix(emission, vec3(1.0, 0.82, 0.38), smoothstep(0.62, 0.98, heat));
+              emission = mix(emission, vec3(0.22, 0.52, 1.0), clamp(shock * 0.45, 0.0, 0.45));
+              emission *= 0.45 + ridged * 1.7 + streams * 0.45;
+              float light = 1.0 / (1.0 + radius * radius * 0.28);
+              float pulse = 0.9 + 0.1 * sin(age * 4.0 + turbulence * 9.0);
+              accumulated += emission * density * light * pulse * transmission * stepSize * 0.48 * remnantBoost;
+              transmission *= exp(-density * stepSize * 0.105);
+              if (transmission < 0.012) break;
             }
           }
           color = color * transmission + accumulated;
 
-          float coreFade = exp(-age * 1.35);
-          color += vec3(1.0, 0.36, 0.075) * exp(-screenDistance * 19.0) * blast * (0.08 + coreFade * 2.8);
-          color += vec3(1.0, 0.72, 0.38) * exp(-screenDistance * 42.0) * blast * coreFade * 2.2;
-          float spikeX = exp(-abs(uv.x) * 92.0) * exp(-abs(uv.y) * 5.5);
-          float spikeY = exp(-abs(uv.y) * 92.0) * exp(-abs(uv.x) * 5.5);
-          color += vec3(1.0, 0.48, 0.2) * (spikeX + spikeY) * blast * coreFade * 0.65;
-          color += vec3(0.28, 0.38, 1.0) * exp(-abs(screenDistance - shockRadius * 0.18) * 16.0) * blast * exp(-age * 0.22) * 0.055;
+          float coreFade = exp(-age * 1.15);
+          float screenDistance = length(screen);
+          color += vec3(1.0, 0.28, 0.045) * exp(-screenDistance * 24.0) * blast * (0.04 + coreFade * 2.4);
+          color += vec3(1.0, 0.7, 0.32) * exp(-screenDistance * 55.0) * blast * coreFade * 2.0;
+          float spikeX = exp(-abs(screen.x) * 92.0) * exp(-abs(screen.y) * 5.5);
+          float spikeY = exp(-abs(screen.y) * 92.0) * exp(-abs(screen.x) * 5.5);
+          color += vec3(1.0, 0.48, 0.2) * (spikeX + spikeY) * blast * coreFade * 0.5;
+          float ringDelta = screenDistance - shockRadius * 0.105;
+          color += vec3(0.2, 0.42, 1.0) * exp(-ringDelta * ringDelta * 180.0) * blast * exp(-age * 0.2) * 0.06;
+          fragColor = vec4(max(color, vec3(0.0)), 1.0);
+        }
+      `;
 
-          float vignette = 1.0 - dot(uv, uv) * 0.42;
-          color *= vignette;
-          color = 1.0 - exp(-color * 1.18);
+      const brightSource = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform sampler2D uScene;
+        uniform float uThreshold;
+        void main() {
+          vec3 color = texture(uScene, vUv).rgb;
+          float brightness = max(color.r, max(color.g, color.b));
+          float contribution = smoothstep(uThreshold, uThreshold + 0.8, brightness);
+          fragColor = vec4(color * contribution, 1.0);
+        }
+      `;
+
+      const blurSource = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform sampler2D uImage;
+        uniform vec2 uDirection;
+        void main() {
+          vec3 color = texture(uImage, vUv).rgb * 0.227027;
+          color += (texture(uImage, vUv + uDirection * 1.3846153846).rgb + texture(uImage, vUv - uDirection * 1.3846153846).rgb) * 0.3162162;
+          color += (texture(uImage, vUv + uDirection * 3.2307692308).rgb + texture(uImage, vUv - uDirection * 3.2307692308).rgb) * 0.07027;
+          fragColor = vec4(color, 1.0);
+        }
+      `;
+
+      const compositeSource = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform sampler2D uScene;
+        uniform sampler2D uBloom;
+        uniform vec2 uResolution;
+        uniform float uTime;
+
+        float hash21(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        vec3 aces(vec3 x) {
+          return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+        }
+
+        void main() {
+          vec2 centered = vUv - 0.5;
+          float radius2 = dot(centered, centered);
+          vec2 aberration = centered * radius2 * 0.018;
+          float red = texture(uScene, vUv + aberration).r;
+          float green = texture(uScene, vUv).g;
+          float blue = texture(uScene, vUv - aberration).b;
+          vec3 scene = vec3(red, green, blue);
+          vec3 bloom = texture(uBloom, vUv).rgb;
+          vec3 color = scene + bloom * 0.65;
+          color = aces(color * 1.1);
+          color *= 1.0 - radius2 * 0.55;
           color = pow(max(color, vec3(0.0)), vec3(0.4545));
-          float grain = hash31(vec3(gl_FragCoord.xy, floor(uTime * 24.0))) - 0.5;
-          color += grain * 0.022;
+          float grain = hash21(gl_FragCoord.xy + floor(uTime * 24.0)) - 0.5;
+          color += grain * 0.018;
           fragColor = vec4(color, 1.0);
         }
       `;
@@ -617,11 +752,10 @@
         return shader;
       }
 
-      let program;
-      try {
+      function createProgram(fragmentSource) {
         const vertexShader = compileShader(gl.VERTEX_SHADER, vertexSource);
         const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
-        program = gl.createProgram();
+        const program = gl.createProgram();
         gl.attachShader(program, vertexShader);
         gl.attachShader(program, fragmentShader);
         gl.linkProgram(program);
@@ -630,29 +764,117 @@
         }
         gl.deleteShader(vertexShader);
         gl.deleteShader(fragmentShader);
+        return program;
+      }
+
+      let programs;
+      try {
+        programs = {
+          scene: createProgram(sceneSource),
+          bright: createProgram(brightSource),
+          blur: createProgram(blurSource),
+          composite: createProgram(compositeSource)
+        };
       } catch (error) {
-        fallback.hidden = false;
-        fallback.firstElementChild.textContent = 'The visualization could not start. ' + String(error.message || error);
-        launch.classList.add('hidden');
+        showError(error);
         return;
       }
 
-      const uniforms = {
-        resolution: gl.getUniformLocation(program, 'uResolution'),
-        time: gl.getUniformLocation(program, 'uTime'),
-        sim: gl.getUniformLocation(program, 'uSim'),
-        pointer: gl.getUniformLocation(program, 'uPointer'),
-        zoom: gl.getUniformLocation(program, 'uZoom')
+      const sceneUniforms = {
+        resolution: gl.getUniformLocation(programs.scene, 'uResolution'),
+        time: gl.getUniformLocation(programs.scene, 'uTime'),
+        sim: gl.getUniformLocation(programs.scene, 'uSim'),
+        pointer: gl.getUniformLocation(programs.scene, 'uPointer'),
+        zoom: gl.getUniformLocation(programs.scene, 'uZoom')
+      };
+      const brightUniforms = {
+        scene: gl.getUniformLocation(programs.bright, 'uScene'),
+        threshold: gl.getUniformLocation(programs.bright, 'uThreshold')
+      };
+      const blurUniforms = {
+        image: gl.getUniformLocation(programs.blur, 'uImage'),
+        direction: gl.getUniformLocation(programs.blur, 'uDirection')
+      };
+      const compositeUniforms = {
+        scene: gl.getUniformLocation(programs.composite, 'uScene'),
+        bloom: gl.getUniformLocation(programs.composite, 'uBloom'),
+        resolution: gl.getUniformLocation(programs.composite, 'uResolution'),
+        time: gl.getUniformLocation(programs.composite, 'uTime')
       };
 
-      const DURATION = 14;
-      const EVENT_TIME = 2.8;
+      const vertexArray = gl.createVertexArray();
+      gl.bindVertexArray(vertexArray);
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.CULL_FACE);
+      gl.disable(gl.BLEND);
+
+      const floatSupported = Boolean(gl.getExtension('EXT_color_buffer_float'));
+      let sceneTarget = null;
+      let brightTarget = null;
+      let blurTargetA = null;
+      let blurTargetB = null;
+
+      function createTarget(width, height, useFloat) {
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, useFloat ? gl.RGBA16F : gl.RGBA8, width, height, 0, gl.RGBA, useFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+        const framebuffer = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+        const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        if (!complete) {
+          gl.deleteFramebuffer(framebuffer);
+          gl.deleteTexture(texture);
+          return null;
+        }
+        return { framebuffer, texture, width, height };
+      }
+
+      function destroyTarget(target) {
+        if (!target) return;
+        gl.deleteFramebuffer(target.framebuffer);
+        gl.deleteTexture(target.texture);
+      }
+
+      function allocateTargets() {
+        const width = canvas.width;
+        const height = canvas.height;
+        const bloomWidth = Math.max(1, Math.floor(width / 2));
+        const bloomHeight = Math.max(1, Math.floor(height / 2));
+        const formats = floatSupported ? [true, false] : [false];
+        const previous = [sceneTarget, brightTarget, blurTargetA, blurTargetB];
+        for (const useFloat of formats) {
+          const next = [
+            createTarget(width, height, useFloat),
+            createTarget(bloomWidth, bloomHeight, useFloat),
+            createTarget(bloomWidth, bloomHeight, useFloat),
+            createTarget(bloomWidth, bloomHeight, useFloat)
+          ];
+          if (next.every(Boolean)) {
+            previous.forEach(destroyTarget);
+            [sceneTarget, brightTarget, blurTargetA, blurTargetB] = next;
+            return;
+          }
+          next.forEach(destroyTarget);
+        }
+        throw new Error('Unable to allocate WebGL render targets.');
+      }
+
+      const DURATION = 16;
+      const EVENT_TIME = 3;
       let simTime = 0;
       let visualTime = 0;
       let previousFrame = performance.now();
       let playing = false;
       let launched = false;
+      let collapsePlayed = false;
       let explosionPlayed = false;
+      let remnantPlayed = false;
       let soundOn = false;
       let pointer = { x: 0, y: 0 };
       let pointerTarget = { x: 0, y: 0 };
@@ -661,16 +883,18 @@
       let dragging = false;
       let audio = null;
       let ambienceNodes = [];
+      let collapseNodes = [];
       let explosionNodes = [];
+      let remnantNodes = [];
 
       function resize() {
         const width = Math.max(1, window.innerWidth);
         const height = Math.max(1, window.innerHeight);
         const pixelBudget = 1000000;
         const scale = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(pixelBudget / (width * height)));
-        canvas.width = Math.round(width * scale);
-        canvas.height = Math.round(height * scale);
-        gl.viewport(0, 0, canvas.width, canvas.height);
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        allocateTargets();
       }
 
       function formatTime(seconds) {
@@ -680,27 +904,48 @@
       function phaseForTime(time) {
         if (time < 1.55) return 'Stable star';
         if (time < EVENT_TIME) return 'Core collapse';
-        if (time < 4.2) return 'Shock breakout';
-        if (time < 9) return 'Expanding ejecta';
+        if (time < 4.5) return 'Shock breakout';
+        if (time < 10) return 'Expanding ejecta';
         return 'Supernova remnant';
       }
 
       function updateInterface() {
+        const phase = phaseForTime(simTime);
         const percent = Math.min(100, (simTime / DURATION) * 100);
         progress.style.width = percent + '%';
-        phaseLabel.textContent = phaseForTime(simTime);
-        clockLabel.textContent = formatTime(simTime) + ' / 00:14';
+        phaseLabel.textContent = phase;
+        phaseReadout.textContent = phase;
+        clockLabel.textContent = formatTime(simTime) + ' / 00:16';
+        temperatureReadout.textContent = simTime < 1.55 ? '~10⁹ K' : simTime < EVENT_TIME ? 'Collapsing' : simTime < 5 ? '~10⁷ K' : '~10⁶ K';
+        radiusReadout.textContent = simTime < EVENT_TIME ? '0.01 pc' : (0.01 + Math.max(0, simTime - EVENT_TIME) * 0.08).toFixed(2) + ' pc';
         liveLabel.textContent = playing ? 'Simulation live' : simTime >= DURATION ? 'Remnant stable' : launched ? 'Simulation paused' : 'Systems ready';
+        playButton.textContent = playing ? 'Ⅱ' : '▶';
+        playButton.setAttribute('aria-label', playing ? 'Pause simulation' : 'Play simulation');
       }
 
-      function makeNoiseBuffer(context, seconds) {
-        const buffer = context.createBuffer(1, Math.floor(context.sampleRate * seconds), context.sampleRate);
-        const data = buffer.getChannelData(0);
-        let last = 0;
-        for (let i = 0; i < data.length; i++) {
-          const white = Math.random() * 2 - 1;
-          last = last * 0.72 + white * 0.28;
-          data[i] = last;
+      function makeNoiseBuffer(context, seconds, channels = 1) {
+        const length = Math.floor(context.sampleRate * seconds);
+        const buffer = context.createBuffer(channels, length, context.sampleRate);
+        for (let channel = 0; channel < channels; channel++) {
+          const data = buffer.getChannelData(channel);
+          let last = 0;
+          for (let i = 0; i < data.length; i++) {
+            const white = Math.random() * 2 - 1;
+            last = last * 0.72 + white * 0.28;
+            data[i] = last;
+          }
+        }
+        return buffer;
+      }
+
+      function makeImpulse(context, seconds) {
+        const length = Math.floor(context.sampleRate * seconds);
+        const buffer = context.createBuffer(2, length, context.sampleRate);
+        for (let channel = 0; channel < 2; channel++) {
+          const data = buffer.getChannelData(channel);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.7);
+          }
         }
         return buffer;
       }
@@ -712,13 +957,20 @@
         const context = new AudioContext();
         const master = context.createGain();
         const compressor = context.createDynamicsCompressor();
-        master.gain.value = 0.62;
+        const reverb = context.createConvolver();
+        const wet = context.createGain();
+        master.gain.value = 0.48;
         compressor.threshold.value = -18;
         compressor.knee.value = 18;
         compressor.ratio.value = 8;
         compressor.attack.value = 0.003;
         compressor.release.value = 0.35;
+        reverb.buffer = makeImpulse(context, 2.6);
+        wet.gain.value = 0.18;
         master.connect(compressor);
+        master.connect(reverb);
+        reverb.connect(wet);
+        wet.connect(compressor);
         compressor.connect(context.destination);
         audio = { context, master };
         return context;
@@ -736,9 +988,26 @@
         ambienceNodes = [];
       }
 
+      function stopCollapse() {
+        stopNodes(collapseNodes);
+        collapseNodes = [];
+      }
+
       function stopExplosion() {
         stopNodes(explosionNodes);
         explosionNodes = [];
+      }
+
+      function stopRemnant() {
+        stopNodes(remnantNodes);
+        remnantNodes = [];
+      }
+
+      function stopAllAudio() {
+        stopAmbience();
+        stopCollapse();
+        stopExplosion();
+        stopRemnant();
       }
 
       function startAmbience() {
@@ -757,12 +1026,12 @@
         filter.frequency.value = 155;
         filter.Q.value = 0.7;
         gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.16, now + 1.4);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + 1.4);
         noise.buffer = makeNoiseBuffer(context, 4);
         noise.loop = true;
         low.type = 'sine';
         low.frequency.value = 43;
-        lowGain.gain.value = 0.055;
+        lowGain.gain.value = 0.045;
         lfo.type = 'sine';
         lfo.frequency.value = 0.17;
         lfoGain.gain.value = 42;
@@ -779,83 +1048,184 @@
         ambienceNodes = [noise, low, lfo, gain, filter, lowGain, lfoGain];
       }
 
+      function startCollapseRiser() {
+        if (!soundOn || !audio || simTime >= EVENT_TIME) return;
+        stopCollapse();
+        const context = audio.context;
+        const now = context.currentTime;
+        const duration = Math.max(0.2, EVENT_TIME - simTime);
+        const oscillator = context.createOscillator();
+        const filter = context.createBiquadFilter();
+        const gain = context.createGain();
+        oscillator.type = 'sawtooth';
+        oscillator.frequency.setValueAtTime(65, now);
+        oscillator.frequency.exponentialRampToValueAtTime(920, now + duration);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(180, now);
+        filter.frequency.exponentialRampToValueAtTime(3200, now + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.075, now + duration * 0.8);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        oscillator.connect(filter);
+        filter.connect(gain);
+        gain.connect(audio.master);
+        oscillator.start(now);
+        oscillator.stop(now + duration + 0.05);
+        collapseNodes = [oscillator, filter, gain];
+      }
+
       function playExplosion() {
         if (!soundOn || !audio) return;
+        stopAmbience();
+        stopCollapse();
+        stopRemnant();
         stopExplosion();
         const context = audio.context;
         const now = context.currentTime;
-        const duration = 5.5;
+        const duration = 6;
         const noise = context.createBufferSource();
         const noiseFilter = context.createBiquadFilter();
         const noiseGain = context.createGain();
         const sub = context.createOscillator();
         const subGain = context.createGain();
-        const crackle = context.createBufferSource();
-        const crackleFilter = context.createBiquadFilter();
-        const crackleGain = context.createGain();
-        noise.buffer = makeNoiseBuffer(context, duration);
+        const mid = context.createOscillator();
+        const midFilter = context.createBiquadFilter();
+        const midGain = context.createGain();
+        noise.buffer = makeNoiseBuffer(context, duration, 2);
         noiseFilter.type = 'lowpass';
-        noiseFilter.frequency.setValueAtTime(2400, now);
-        noiseFilter.frequency.exponentialRampToValueAtTime(72, now + duration);
+        noiseFilter.frequency.setValueAtTime(5200, now);
+        noiseFilter.frequency.exponentialRampToValueAtTime(60, now + duration);
         noiseFilter.Q.value = 0.8;
         noiseGain.gain.setValueAtTime(0.0001, now);
-        noiseGain.gain.exponentialRampToValueAtTime(0.95, now + 0.035);
+        noiseGain.gain.exponentialRampToValueAtTime(0.85, now + 0.025);
         noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
         sub.type = 'sine';
-        sub.frequency.setValueAtTime(82, now);
-        sub.frequency.exponentialRampToValueAtTime(27, now + 2.8);
+        sub.frequency.setValueAtTime(95, now);
+        sub.frequency.exponentialRampToValueAtTime(24, now + 3.2);
         subGain.gain.setValueAtTime(0.0001, now);
-        subGain.gain.exponentialRampToValueAtTime(0.48, now + 0.025);
-        subGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
-        crackle.buffer = makeNoiseBuffer(context, 1.8);
-        crackleFilter.type = 'bandpass';
-        crackleFilter.frequency.value = 1100;
-        crackleFilter.Q.value = 0.55;
-        crackleGain.gain.setValueAtTime(0.0001, now + 0.12);
-        crackleGain.gain.exponentialRampToValueAtTime(0.12, now + 0.18);
-        crackleGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+        subGain.gain.exponentialRampToValueAtTime(0.5, now + 0.025);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, now + 4.2);
+        mid.type = 'sawtooth';
+        mid.frequency.setValueAtTime(160, now);
+        mid.frequency.exponentialRampToValueAtTime(32, now + 2.4);
+        midFilter.type = 'lowpass';
+        midFilter.frequency.setValueAtTime(900, now);
+        midFilter.frequency.exponentialRampToValueAtTime(80, now + 2.4);
+        midGain.gain.setValueAtTime(0.0001, now);
+        midGain.gain.exponentialRampToValueAtTime(0.12, now + 0.04);
+        midGain.gain.exponentialRampToValueAtTime(0.0001, now + 3);
         noise.connect(noiseFilter);
         noiseFilter.connect(noiseGain);
         noiseGain.connect(audio.master);
         sub.connect(subGain);
         subGain.connect(audio.master);
-        crackle.connect(crackleFilter);
-        crackleFilter.connect(crackleGain);
-        crackleGain.connect(audio.master);
+        mid.connect(midFilter);
+        midFilter.connect(midGain);
+        midGain.connect(audio.master);
         noise.start(now);
         sub.start(now);
-        crackle.start(now + 0.12);
+        mid.start(now);
         noise.stop(now + duration);
-        sub.stop(now + 4);
-        crackle.stop(now + 2);
-        explosionNodes = [noise, noiseFilter, noiseGain, sub, subGain, crackle, crackleFilter, crackleGain];
+        sub.stop(now + 4.4);
+        mid.stop(now + 3.2);
+        explosionNodes = [noise, noiseFilter, noiseGain, sub, subGain, mid, midFilter, midGain];
+
+        for (let i = 0; i < 9; i++) {
+          const source = context.createBufferSource();
+          const filter = context.createBiquadFilter();
+          const gain = context.createGain();
+          const panner = context.createStereoPanner ? context.createStereoPanner() : context.createGain();
+          const start = now + 0.15 + Math.random() * 2.8;
+          const length = 0.12 + Math.random() * 0.35;
+          source.buffer = makeNoiseBuffer(context, length);
+          filter.type = 'bandpass';
+          filter.frequency.value = 800 + Math.random() * 3200;
+          filter.Q.value = 0.55;
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.04 + Math.random() * 0.1, start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+          if (panner.pan) panner.pan.value = Math.random() * 2 - 1;
+          source.connect(filter);
+          filter.connect(gain);
+          gain.connect(panner);
+          panner.connect(audio.master);
+          source.start(start);
+          source.stop(start + length + 0.05);
+          explosionNodes.push(source, filter, gain, panner);
+        }
+      }
+
+      function startRemnantAmbience() {
+        if (!soundOn || !audio) return;
+        stopRemnant();
+        const context = audio.context;
+        const now = context.currentTime;
+        const gain = context.createGain();
+        const filter = context.createBiquadFilter();
+        const noise = context.createBufferSource();
+        const oscillator = context.createOscillator();
+        const oscillatorGain = context.createGain();
+        const lfo = context.createOscillator();
+        const lfoGain = context.createGain();
+        filter.type = 'lowpass';
+        filter.frequency.value = 240;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.045, now + 2);
+        noise.buffer = makeNoiseBuffer(context, 4);
+        noise.loop = true;
+        oscillator.type = 'sine';
+        oscillator.frequency.value = 36;
+        oscillatorGain.gain.value = 0.018;
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.11;
+        lfoGain.gain.value = 60;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        noise.connect(filter);
+        filter.connect(gain);
+        oscillator.connect(oscillatorGain);
+        oscillatorGain.connect(gain);
+        gain.connect(audio.master);
+        noise.start();
+        oscillator.start();
+        lfo.start();
+        remnantNodes = [noise, oscillator, lfo, gain, filter, oscillatorGain, lfoGain];
       }
 
       function setSound(enabled) {
         soundOn = enabled;
-        soundButton.textContent = enabled ? 'Sound on' : 'Sound off';
         soundButton.setAttribute('aria-pressed', String(enabled));
+        soundLabel.textContent = enabled ? 'Sound on' : 'Sound off';
         if (enabled) {
           const context = initAudio();
-          if (context) {
-            context.resume();
-            if (simTime < EVENT_TIME) startAmbience();
+          if (!context) {
+            soundOn = false;
+            soundButton.setAttribute('aria-pressed', 'false');
+            soundLabel.textContent = 'No audio';
+            return;
           }
+          context.resume();
+          if (simTime < 1.55) startAmbience();
+          else if (simTime < EVENT_TIME) {
+            stopAmbience();
+            startCollapseRiser();
+          } else startRemnantAmbience();
         } else {
-          stopAmbience();
-          stopExplosion();
+          stopAllAudio();
           if (audio) audio.context.suspend();
         }
       }
 
       function resetSimulation() {
         simTime = 0;
+        collapsePlayed = false;
         explosionPlayed = false;
-        stopExplosion();
+        remnantPlayed = false;
+        stopAllAudio();
         if (soundOn) startAmbience();
         playing = true;
         launched = true;
-        liveLabel.textContent = 'Simulation live';
+        if (audio && soundOn) audio.context.resume();
       }
 
       function launchSimulation() {
@@ -864,13 +1234,35 @@
         setSound(true);
       }
 
+      function togglePlayback() {
+        if (!launched) {
+          launchSimulation();
+          return;
+        }
+        if (simTime >= DURATION) resetSimulation();
+        else {
+          playing = !playing;
+          if (audio && soundOn) {
+            if (playing) audio.context.resume();
+            else audio.context.suspend();
+          }
+        }
+        updateInterface();
+      }
+
       launchButton.addEventListener('click', launchSimulation);
+      playButton.addEventListener('click', togglePlayback);
       replayButton.addEventListener('click', () => {
         launch.classList.add('hidden');
         resetSimulation();
-        if (soundOn && audio) audio.context.resume();
       });
       soundButton.addEventListener('click', () => setSound(!soundOn));
+      fullscreenButton.addEventListener('click', async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch (error) { }
+      });
 
       canvas.addEventListener('pointerdown', event => {
         dragging = true;
@@ -891,17 +1283,72 @@
         zoomTarget = Math.max(0.72, Math.min(1.42, zoomTarget + event.deltaY * 0.001));
       }, { passive: false });
       window.addEventListener('keydown', event => {
+        if (event.code === 'Space' && !['BUTTON', 'INPUT'].includes(event.target.tagName)) {
+          event.preventDefault();
+          togglePlayback();
+        }
         if (event.key.toLowerCase() === 'r') {
           launch.classList.add('hidden');
           resetSimulation();
         }
         if (event.key.toLowerCase() === 'm') setSound(!soundOn);
+        if (event.key.toLowerCase() === 'f') fullscreenButton.click();
       });
-      window.addEventListener('resize', resize);
+      window.addEventListener('resize', () => {
+        try { resize(); } catch (error) { showError(error); }
+      });
       document.addEventListener('visibilitychange', () => {
         previousFrame = performance.now();
         if (audio && soundOn && !document.hidden) audio.context.resume();
       });
+
+      function bindTexture(texture, unit, location) {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.uniform1i(location, unit);
+      }
+
+      function blurPass(source, target, x, y) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+        gl.viewport(0, 0, target.width, target.height);
+        gl.useProgram(programs.blur);
+        bindTexture(source.texture, 0, blurUniforms.image);
+        gl.uniform2f(blurUniforms.direction, x / source.width, y / source.height);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+
+      function render() {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, sceneTarget.framebuffer);
+        gl.viewport(0, 0, sceneTarget.width, sceneTarget.height);
+        gl.useProgram(programs.scene);
+        gl.uniform2f(sceneUniforms.resolution, sceneTarget.width, sceneTarget.height);
+        gl.uniform1f(sceneUniforms.time, visualTime);
+        gl.uniform1f(sceneUniforms.sim, simTime);
+        gl.uniform2f(sceneUniforms.pointer, pointer.x, pointer.y);
+        gl.uniform1f(sceneUniforms.zoom, zoom);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, brightTarget.framebuffer);
+        gl.viewport(0, 0, brightTarget.width, brightTarget.height);
+        gl.useProgram(programs.bright);
+        bindTexture(sceneTarget.texture, 0, brightUniforms.scene);
+        gl.uniform1f(brightUniforms.threshold, floatSupported ? 0.65 : 0.35);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        blurPass(brightTarget, blurTargetA, 1, 0);
+        blurPass(blurTargetA, blurTargetB, 0, 1);
+        blurPass(blurTargetB, blurTargetA, 2, 0);
+        blurPass(blurTargetA, blurTargetB, 0, 2);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.useProgram(programs.composite);
+        bindTexture(sceneTarget.texture, 0, compositeUniforms.scene);
+        bindTexture(blurTargetB.texture, 1, compositeUniforms.bloom);
+        gl.uniform2f(compositeUniforms.resolution, canvas.width, canvas.height);
+        gl.uniform1f(compositeUniforms.time, visualTime);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
 
       function frame(now) {
         const elapsed = Math.max(0, (now - previousFrame) / 1000);
@@ -910,28 +1357,37 @@
         visualTime += delta;
         if (playing) {
           simTime = Math.min(DURATION, simTime + Math.min(elapsed, 1));
+          if (!collapsePlayed && simTime >= 1.55) {
+            collapsePlayed = true;
+            if (soundOn) {
+              stopAmbience();
+              startCollapseRiser();
+            }
+          }
           if (!explosionPlayed && simTime >= EVENT_TIME) {
             explosionPlayed = true;
-            stopAmbience();
             playExplosion();
+          }
+          if (!remnantPlayed && simTime >= 5) {
+            remnantPlayed = true;
+            if (soundOn) startRemnantAmbience();
           }
           if (simTime >= DURATION) playing = false;
         }
         pointer.x += (pointerTarget.x - pointer.x) * 0.045;
         pointer.y += (pointerTarget.y - pointer.y) * 0.045;
         zoom += (zoomTarget - zoom) * 0.075;
-        gl.useProgram(program);
-        gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
-        gl.uniform1f(uniforms.time, visualTime);
-        gl.uniform1f(uniforms.sim, simTime);
-        gl.uniform2f(uniforms.pointer, pointer.x, pointer.y);
-        gl.uniform1f(uniforms.zoom, zoom);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        render();
         updateInterface();
         requestAnimationFrame(frame);
       }
 
-      resize();
+      try {
+        resize();
+      } catch (error) {
+        showError(error);
+        return;
+      }
       updateInterface();
       requestAnimationFrame(frame);
     })();
